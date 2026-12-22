@@ -901,6 +901,21 @@ public sealed class AgentModeTests : IAsyncLifetime
         Assert.Equal("{ broken", File.ReadAllText(config));
     }
 
+    // Connected, Antigravity starts the translator every time it opens. Whoever connects is told so, and how to undo it.
+    [Fact]
+    public void AntigravityInstall_SaysTheTranslatorStartsWithAntigravityAndHowToUndoIt()
+    {
+        var config = Path.Combine(_root, "gemini-text", "config", "mcp_config.json");
+        foreach (var text in new[] { AgentMcpServer.Install("antigravity", config), AgentMcpServer.Install("antigravity", config) })
+        {
+            Assert.Contains(config, text);
+            Assert.Contains("켤 때마다 번역기가 창 없이 함께 켜집니다", text);
+            Assert.Contains("연결을 끊으려면", text);
+        }
+
+        Assert.Contains("켤 때마다 번역기가 창 없이 함께 켜집니다", AgentMcpServer.SetupText());
+    }
+
     [Fact]
     public async Task Request_CoversTheRemainingRows_SoTheDialogueAroundALineIsInIt()
     {

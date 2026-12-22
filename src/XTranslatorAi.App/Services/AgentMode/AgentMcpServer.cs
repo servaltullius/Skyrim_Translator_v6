@@ -195,8 +195,9 @@ internal static class AgentMcpServer
             Claude(Code 탭·Claude Code)와 Codex는 agent-kit 폴더나 번역기 폴더를 열면 그 폴더의 .mcp.json, .codex\config.toml로 바로 씁니다
             (처음 한 번 서버 사용을 허용하거나 폴더를 신뢰한다고 답합니다).
 
-            안티그라비티는 agent-kit의 "안티그라비티 연결.cmd"를 더블클릭하면(또는 tullius.cmd mcp-config --install antigravity)
-            아래 설정이 자동으로 들어갑니다. 그 뒤 안티그라비티를 다시 시작합니다.
+            안티그라비티는 연결하지 않아도 폴더를 열고 말하면 tullius.cmd 명령으로 번역합니다. 도구로 쓰고 싶을 때만
+            agent-kit의 "안티그라비티 연결.cmd"를 더블클릭합니다(또는 tullius.cmd mcp-config --install antigravity).
+            아래 설정이 자동으로 들어가고, 안티그라비티를 다시 시작하면 씁니다. {AntigravityStartsTranslator}
 
             직접 넣으려면: 안티그라비티(MCP 서버 관리 → raw config 보기)와 Gemini CLI(settings.json)에 아래 설정을 넣습니다
             (이미 mcpServers가 있으면 그 안에 tullius 항목만 더합니다). 안티그라비티는 설정 파일이
@@ -212,6 +213,9 @@ internal static class AgentMcpServer
     /// <summary>안티그라비티가 읽는 단 하나의 MCP 설정 파일(폴더별 설정이 없다).</summary>
     public static string AntigravityConfigPath
         => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), ".gemini", "config", "mcp_config.json");
+
+    // The connection's one side effect: without it the translator running behind Antigravity looks like a leftover.
+    private const string AntigravityStartsTranslator = "연결하면 안티그라비티를 켤 때마다 번역기가 창 없이 함께 켜집니다.";
 
     public sealed record InstallResult(bool Changed, string? Backup);
 
@@ -264,7 +268,7 @@ internal static class AgentMcpServer
     }
 
     /// <summary>mcp-config --install antigravity: the setup in one command (the kit's 안티그라비티 연결.cmd runs it).</summary>
-    public static string Install(string app)
+    public static string Install(string app, string? configPath = null)
     {
         if (!string.Equals(app, "antigravity", StringComparison.OrdinalIgnoreCase))
         {
@@ -272,14 +276,17 @@ internal static class AgentMcpServer
         }
 
         var exe = Environment.ProcessPath ?? Path.Combine(ExeFolder, "TulliusTranslator.exe");
-        var result = InstallInto(AntigravityConfigPath, exe);
+        configPath ??= AntigravityConfigPath;
+        var result = InstallInto(configPath, exe);
         return (result.Changed ? "안티그라비티에 번역기 도구(tullius)를 연결했습니다." : "안티그라비티에 이미 연결돼 있습니다.")
-               + $"\n설정 파일: {AntigravityConfigPath}"
+               + $"\n설정 파일: {configPath}"
                + (result.Backup != null ? $"\n원래 설정은 {Path.GetFileName(result.Backup)}에 남겨 두었습니다." : "")
                + "\n\n다음:\n1. 안티그라비티를 껐다가 다시 켭니다(켜져 있는 동안 바꾼 설정은 읽지 않습니다)."
                + "\n2. agent-kit 폴더나 번역기 폴더를 프로젝트로 엽니다."
                + "\n3. \"G:\\모드\\○○\\○○.esp 번역해 줘\"처럼 말합니다."
-               + "\n\n번역기 폴더를 옮기면 이 연결을 한 번 더 실행하세요.";
+               + $"\n\n{AntigravityStartsTranslator}"
+               + "\n연결을 끊으려면 위 설정 파일에서 tullius 항목을 지우고 안티그라비티를 다시 켭니다. 연결 없이도 폴더를 열고 말하면 번역합니다."
+               + "\n번역기 폴더를 옮기면 이 연결을 한 번 더 실행하세요.";
     }
 
     public static async Task<int> RunAsync(AgentCommand given)
