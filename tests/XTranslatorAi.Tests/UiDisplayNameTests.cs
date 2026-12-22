@@ -3,6 +3,7 @@ using XTranslatorAi.App.Converters;
 using XTranslatorAi.App.ViewModels;
 using XTranslatorAi.Core.Models;
 using XTranslatorAi.Core.Text;
+using XTranslatorAi.Core.Translation;
 using Xunit;
 
 namespace XTranslatorAi.Tests;
@@ -10,35 +11,21 @@ namespace XTranslatorAi.Tests;
 public class UiDisplayNameTests
 {
     [Fact]
-    public void EveryStatus_HasAKoreanLabel_ThatParsesBack()
+    public void EveryStatusAndState_HasAKoreanName()
     {
         foreach (var status in System.Enum.GetValues<StringEntryStatus>())
         {
             var label = StringEntryStatusLabels.ToLabel(status);
             Assert.NotEqual(status.ToString(), label);
-            Assert.True(StringEntryStatusLabels.TryParse(label, out var parsed));
-            Assert.Equal(status, parsed);
         }
-    }
 
-    [Theory]
-    [InlineData("Done", StringEntryStatus.Done)]
-    [InlineData("error", StringEntryStatus.Error)]
-    public void EnumNames_StillParse_ForOlderSavedFilters(string text, StringEntryStatus expected)
-    {
-        Assert.True(StringEntryStatusLabels.TryParse(text, out var parsed));
-        Assert.Equal(expected, parsed);
+        foreach (var tone in System.Enum.GetValues<StateTone>())
+            Assert.NotEqual(tone.ToString(), StateTones.ToLabel(tone));
     }
-
-    [Theory]
-    [InlineData("(전체)")]
-    [InlineData("42")]
-    [InlineData("")]
-    public void NonStatusText_DoesNotParse(string text) => Assert.False(StringEntryStatusLabels.TryParse(text, out _));
 
     [Fact]
-    public void FilterLabels_CoverEveryStatusOnce()
-        => Assert.Equal(System.Enum.GetValues<StringEntryStatus>().Length, StringEntryStatusLabels.FilterLabels().Distinct().Count());
+    public void EveryState_HasItsOwnPartOfTheBand()
+        => Assert.Equal(System.Enum.GetValues<StateTone>(), StateTones.CreateRowTallies().Select(tally => tally.Tone).OfType<StateTone>().Order());
 
     [Fact]
     public void GlossaryModes_HaveKoreanNames()
@@ -47,5 +34,14 @@ public class UiDisplayNameTests
             Assert.NotEqual(mode.ToString(), EnumDisplayConverter.ToDisplay(mode));
         foreach (var mode in System.Enum.GetValues<GlossaryForceMode>())
             Assert.NotEqual(mode.ToString(), EnumDisplayConverter.ToDisplay(mode));
+    }
+
+    [Fact]
+    public void SettingsLists_HaveKoreanNames()
+    {
+        foreach (var mode in System.Enum.GetValues<PlaceholderSemanticRepairMode>())
+            Assert.NotEqual(mode.ToString(), EnumDisplayConverter.ToDisplay(mode));
+        Assert.NotEmpty(MainViewModel.PluginLanguages);
+        Assert.All(MainViewModel.PluginLanguages, language => Assert.Matches("^[가-힣]+$", EnumDisplayConverter.ToDisplay(language)));
     }
 }

@@ -57,7 +57,7 @@ public static partial class AgentCli
             }
 
             await db.ClearProjectContextAsync(c.Ct);
-            Console.WriteLine("프로젝트 문맥을 지웠습니다(GUI의 프로젝트 문맥 탭에서도 지워집니다).");
+            Console.WriteLine("프로젝트 문맥을 지웠습니다(창의 프로젝트 문맥 화면에서도 지워집니다).");
         }
         else
         {

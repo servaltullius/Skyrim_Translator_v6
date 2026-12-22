@@ -2,10 +2,11 @@ using System;
 using CommunityToolkit.Mvvm.ComponentModel;
 using XTranslatorAi.Core.Diagnostics;
 using XTranslatorAi.Core.Models;
+using XTranslatorAi.Core.Text;
 
 namespace XTranslatorAi.App.ViewModels;
 
-public partial class StringEntryViewModel : ObservableObject
+public partial class StringEntryViewModel : ObservableObject, ICopiedRow
 {
     public long Id { get; }
     public int OrderIndex { get; }
@@ -16,11 +17,15 @@ public partial class StringEntryViewModel : ObservableObject
     [ObservableProperty] private string _destText = "";
     [ObservableProperty] private StringEntryStatus _status;
     [ObservableProperty] private string? _errorMessage;
-    [ObservableProperty] private bool _isTranslationMemoryApplied;
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(Tone))]
+    [NotifyPropertyChangedFor(nameof(StatusText))]
+    private bool _isTranslationMemoryApplied;
 
     /// <summary>Marked "원문 오류 수정": translated against a wrong English on purpose, so the quality check leaves it out.</summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(RowToolTip))]
+    [NotifyPropertyChangedFor(nameof(SourceFixText))]
     private bool _isSourceFix;
 
     /// <summary>
@@ -29,6 +34,7 @@ public partial class StringEntryViewModel : ObservableObject
     /// </summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(RowToolTip))]
+    [NotifyPropertyChangedFor(nameof(SourceFixText))]
     private bool _sourceFixNeedsCheck;
 
     /// <summary>
@@ -41,6 +47,7 @@ public partial class StringEntryViewModel : ObservableObject
     [NotifyPropertyChangedFor(nameof(UserFacingErrorMessage))]
     [NotifyPropertyChangedFor(nameof(AgentHoldDisplayText))]
     [NotifyPropertyChangedFor(nameof(RowToolTip))]
+    [NotifyPropertyChangedFor(nameof(LineText))]
     private string? _agentHoldReason;
 
     public bool IsAgentHeld => Status == StringEntryStatus.Skipped && AgentHoldReason != null;
@@ -64,7 +71,46 @@ public partial class StringEntryViewModel : ObservableObject
         OrderIndex = orderIndex;
     }
 
-    public string StatusText => IsAgentHeld ? "건너뜀(보류)" : StringEntryStatusLabels.ToLabel(Status);
+    public string StatusText => IsAgentHeld ? "건너뜀(보류)" : StateTones.ToLabel(Tone);
+
+    /// <summary>The state the row is counted and coloured as: its status, with a translation taken from the TM and one the XML came with apart.</summary>
+    public StateTone Tone => Status switch
+    {
+        StringEntryStatus.Done => IsTranslationMemoryApplied ? StateTone.Memory : StateTone.Done,
+        StringEntryStatus.Edited => StateTone.Edited,
+        StringEntryStatus.InProgress => StateTone.Working,
+        StringEntryStatus.Error => StateTone.Error,
+        StringEntryStatus.Skipped => ProjectLqaScan.CheckStatus(Status, SourceText, DestText) == StringEntryStatus.Done ? StateTone.Existing : StateTone.Skipped,
+        _ => StateTone.Waiting,
+    };
+
+    public string CopyText => ICopiedRow.Line(OrderIndex, StatusText, Edid, Rec, UserFacingErrorMessage, SourceText, DestText);
+
+    /// <summary>The list's second line: the translation, or why there is none to read.</summary>
+    public string LineText => IsAgentHeld ? AgentHoldDisplayText
+        : Status == StringEntryStatus.Error ? UserFacingErrorMessage is { Length: > 0 } error ? error : "번역하지 못했습니다."
+        : DestPreview is { Length: > 0 } translation ? translation
+        : Status switch
+        {
+            StringEntryStatus.InProgress => "번역하고 있습니다.",
+            StringEntryStatus.Edited => "번역문을 비워 두었습니다.",
+            StringEntryStatus.Skipped => "번역하지 않는 행입니다.",
+            StringEntryStatus.Pending => "아직 번역하지 않았습니다.",
+            _ => "번역문이 없습니다.",
+        };
+
+    /// <summary>What went wrong, whole, for the editor.</summary>
+    public string ErrorNote => Status == StringEntryStatus.Error ? LineText : "";
+
+    /// <summary>The second line tells about the row; it is not its translation.</summary>
+    public bool IsLineANote => IsAgentHeld || Status == StringEntryStatus.Error || DestText.Length == 0;
+
+    private void NotifyLineChanged()
+    {
+        OnPropertyChanged(nameof(LineText));
+        OnPropertyChanged(nameof(ErrorNote));
+        OnPropertyChanged(nameof(IsLineANote));
+    }
 
     partial void OnStatusChanged(StringEntryStatus value)
     {
@@ -75,7 +121,9 @@ public partial class StringEntryViewModel : ObservableObject
         }
 
         OnPropertyChanged(nameof(IsAgentHeld));
+        OnPropertyChanged(nameof(Tone));
         OnPropertyChanged(nameof(StatusText));
+        NotifyLineChanged();
         OnPropertyChanged(nameof(UserFacingErrorMessage));
         OnPropertyChanged(nameof(AgentHoldDisplayText));
         OnPropertyChanged(nameof(RowToolTip));
@@ -101,7 +149,7 @@ public partial class StringEntryViewModel : ObservableObject
                 return "";
             }
 
-            var suffix = error.DetailsInApiLogs ? " (API 기록 탭 참고)" : "";
+            var suffix = error.DetailsInApiLogs ? " (API 기록 화면 참고)" : "";
             return $"{error.Code}: {error.Message}{suffix}";
         }
     }
@@ -110,6 +158,7 @@ public partial class StringEntryViewModel : ObservableObject
     {
         OnPropertyChanged(nameof(UserFacingErrorMessage));
         OnPropertyChanged(nameof(RowToolTip));
+        NotifyLineChanged();
     }
 
     public string SourcePreview => Preview(SourceText);
@@ -143,9 +192,25 @@ public partial class StringEntryViewModel : ObservableObject
     public bool HasUnsavedDestEdit => !string.Equals(DestText, _savedDestText, StringComparison.Ordinal);
 
     /// <summary>Records that the project DB now holds <paramref name="savedText"/> for this row.</summary>
-    public void MarkDestTextSaved(string savedText) => _savedDestText = savedText;
+    public void MarkDestTextSaved(string savedText)
+    {
+        _savedDestText = savedText;
+        OnPropertyChanged(nameof(HasUnsavedDestEdit));
+    }
 
-    partial void OnSourceTextChanged(string value) => OnPropertyChanged(nameof(SourcePreview));
+    partial void OnSourceTextChanged(string value)
+    {
+        OnPropertyChanged(nameof(SourcePreview));
+        NotifyExistingTranslationChanged();
+    }
+
+    // Whether a skipped row came with a translation is read from its two texts.
+    private void NotifyExistingTranslationChanged()
+    {
+        if (Status != StringEntryStatus.Skipped) return;
+        OnPropertyChanged(nameof(Tone));
+        OnPropertyChanged(nameof(StatusText));
+    }
 
     partial void OnDestTextChanged(string value)
     {
@@ -156,6 +221,9 @@ public partial class StringEntryViewModel : ObservableObject
 
         OnPropertyChanged(nameof(DestPreview));
         OnPropertyChanged(nameof(EditableDestText));
+        OnPropertyChanged(nameof(HasUnsavedDestEdit));
+        NotifyLineChanged();
+        NotifyExistingTranslationChanged();
     }
 
     private static string Preview(string? text)

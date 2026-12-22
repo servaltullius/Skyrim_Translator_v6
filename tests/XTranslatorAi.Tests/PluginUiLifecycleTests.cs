@@ -438,6 +438,9 @@ public sealed partial class PluginUiLifecycleTests
         public List<string> WebPages { get; } = new();
         public bool WebPageOpens { get; set; } = true;
         public bool TryOpenWebPage(string url) { WebPages.Add(url); return WebPageOpens; }
+        public string? Copied { get; private set; }
+        public bool Copies { get; set; } = true;
+        public bool TryCopyText(string text) { Copied = Copies ? text : null; return Copies; }
     }
 
     private sealed class FakeGeminiHandler : HttpMessageHandler

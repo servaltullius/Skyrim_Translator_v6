@@ -1,72 +1,55 @@
 <UserControl x:Class="XTranslatorAi.App.Views.ProjectContextTabView"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
-             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
-             xmlns:app="clr-namespace:XTranslatorAi.App"
-             mc:Ignorable="d"
-             d:DesignHeight="450"
-             d:DesignWidth="800">
-    <Grid Margin="0,10,0,0">
-        <Grid.RowDefinitions>
-            <RowDefinition Height="Auto" />
-            <RowDefinition Height="Auto" />
-            <RowDefinition Height="*" />
-        </Grid.RowDefinitions>
+             xmlns:c="clr-namespace:XTranslatorAi.App.Controls"
+             xmlns:app="clr-namespace:XTranslatorAi.App">
+    <Border Style="{StaticResource XT.PageFrame}">
+        <Grid>
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="*" MinHeight="90" />
+            </Grid.RowDefinitions>
 
-        <!-- A plugin dropped here is linked as the earlier translation (see MainViewModel.FileDrop). -->
-        <Border x:Name="PreviousTranslationDropZone" Grid.Row="0" Margin="0,0,0,10" Padding="8,6"
-                AllowDrop="True" app:FileDrop.IsDropZone="True" Background="Transparent" CornerRadius="4" BorderThickness="1"
-                BorderBrush="{StaticResource XT.BorderBrush}"
-                DragOver="PreviousTranslationDropZone_OnDragOver"
-                DragLeave="PreviousTranslationDropZone_OnDragLeave"
-                Drop="PreviousTranslationDropZone_OnDrop">
-        <WrapPanel Orientation="Horizontal" VerticalAlignment="Center">
-            <TextBlock Text="이전 번역 참고:" FontWeight="SemiBold" VerticalAlignment="Center" Margin="0,0,8,0" />
-            <TextBlock Text="{Binding PreviousTranslationSummary}" VerticalAlignment="Center" Margin="0,0,12,0"
-                       Foreground="{StaticResource XT.MutedTextBrush}" />
-            <Button Content="이전 번역 불러오기"
-                    Command="{Binding ImportPreviousTranslationCommand}"
-                    Style="{StaticResource XT.ToolbarButton}"
-                    ToolTip="같은 플러그인의 이전 번역판(예: 이전 버전 한글판 ESP)을 고르면 레코드별로 짝지어, 번역할 때 기존 이름·용어를 참고하게 합니다. 이전 영어판도 연결하면 영어가 같은 행은 이전 번역을 그대로 씁니다." />
-            <Button Content="이전 영어판 연결"
-                    Command="{Binding ImportPreviousSourceCommand}"
-                    Style="{StaticResource XT.ToolbarButton}"
-                    Margin="6,0,0,0"
-                    ToolTip="이전 번역판이 번역한 영어 원본(예: 이전 버전 영어판 ESP)을 고르면, 영어가 바뀌지 않은 행은 AI 없이 이전 번역을 그대로 씁니다. 영어가 바뀐 행만 이전 번역을 참고해 새로 번역합니다." />
-            <Button Content="연결 해제"
-                    Command="{Binding ClearPreviousTranslationCommand}"
-                    Style="{StaticResource XT.ToolbarButton}"
-                    Margin="6,0,0,0" />
-            <TextBlock Text="이전 번역판 ESP를 이 줄에 끌어다 놓아도 연결됩니다." VerticalAlignment="Center" Margin="12,0,0,0"
-                       Foreground="{StaticResource XT.MutedTextBrush}" />
-        </WrapPanel>
-        </Border>
+            <StackPanel Margin="0,0,0,12">
+                <TextBlock Text="프로젝트 문맥" Style="{StaticResource XT.PageTitle}" />
+                <TextBlock Text="이 모드가 무엇인지, 전에 어떻게 번역했는지를 번역할 때 함께 알려 줍니다." Style="{StaticResource XT.PageLead}" />
+            </StackPanel>
 
-        <WrapPanel Grid.Row="1" Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,0,10">
-            <CheckBox IsChecked="{Binding EnableProjectContext}" Content="생성한 프로젝트 문맥 사용" Margin="0,0,16,0"
-                      ToolTip="번역 시작 전 프로젝트 DB를 스캔하고 Gemini로 통합 컨텍스트(용어/스타일/템플릿)를 생성/저장하여 모든 배치에 동일하게 주입합니다." />
+            <!-- A plugin dropped here is linked as the earlier translation (see MainViewModel.FileDrop). -->
+            <Border x:Name="PreviousTranslationDropZone" Grid.Row="1" Margin="0,0,0,14" Padding="14,10,14,6"
+                    AllowDrop="True" app:FileDrop.IsDropZone="True" Background="{StaticResource XT.GroundBrush}" CornerRadius="6" BorderThickness="2"
+                    BorderBrush="{StaticResource XT.GroundBrush}"
+                    DragOver="PreviousTranslationDropZone_OnDragOver"
+                    DragLeave="PreviousTranslationDropZone_OnDragLeave"
+                    Drop="PreviousTranslationDropZone_OnDrop">
+                <StackPanel>
+                    <TextBlock Text="이전 번역 참고" Style="{StaticResource XT.SectionTitle}" />
+                    <TextBlock Text="{Binding PreviousTranslationSummary}" TextWrapping="Wrap" Margin="0,4,0,0" />
+                    <TextBlock Text="이전 번역판 ESP를 여기에 끌어다 놓아도 연결됩니다." Style="{StaticResource XT.Note}" Margin="0,2,0,8" />
+                    <WrapPanel>
+                        <Button Content="이전 번역 불러오기" Command="{Binding ImportPreviousTranslationCommand}" Margin="0,0,6,4"
+                                ToolTip="같은 플러그인의 이전 번역판(예: 이전 버전 한글판 ESP)을 고르면 레코드별로 짝지어, 번역할 때 기존 이름·용어를 참고하게 합니다. 이전 영어판도 연결하면 영어가 같은 행은 이전 번역을 그대로 씁니다." />
+                        <Button Content="이전 영어판 연결" Command="{Binding ImportPreviousSourceCommand}" Margin="0,0,6,4"
+                                ToolTip="이전 번역판이 번역한 영어 원본(예: 이전 버전 영어판 ESP)을 고르면, 영어가 바뀌지 않은 행은 AI 없이 이전 번역을 그대로 씁니다. 영어가 바뀐 행만 이전 번역을 참고해 새로 번역합니다." />
+                        <Button Content="연결 해제" Command="{Binding ClearPreviousTranslationCommand}" Margin="0,0,0,4" />
+                    </WrapPanel>
+                </StackPanel>
+            </Border>
 
-            <Button Content="생성(Gemini)"
-                    Command="{Binding GenerateProjectContextCommand}"
-                    Style="{StaticResource XT.ToolbarButton}" />
-            <Button Content="저장"
-                    Command="{Binding SaveProjectContextCommand}"
-                    Style="{StaticResource XT.ToolbarButton}"
-                    Margin="6,0,0,0"
-                    ToolTip="현재 텍스트를 프로젝트 DB에 저장합니다. (수동 편집 후 저장 가능)" />
-            <Button Content="지우기"
-                    Command="{Binding ClearProjectContextCommand}"
-                    Style="{StaticResource XT.ToolbarButton}"
-                    Margin="6,0,0,0" />
-        </WrapPanel>
+            <c:Bar Grid.Row="2" Margin="0,0,0,8" LastChildFill="True">
+                <Button DockPanel.Dock="Right" Content="지우기" Command="{Binding ClearProjectContextCommand}" Margin="6,0,0,0" />
+                <Button DockPanel.Dock="Right" Content="저장" Command="{Binding SaveProjectContextCommand}" Margin="6,0,0,0" ToolTip="아래 글을 프로젝트 DB에 저장합니다. 직접 고친 뒤에도 저장할 수 있습니다." />
+                <Button DockPanel.Dock="Right" Content="생성(Gemini)" Command="{Binding GenerateProjectContextCommand}" Margin="12,0,0,0" ToolTip="Gemini가 이 파일을 읽고 용어·문체·반복되는 문장을 정리합니다. API를 씁니다." />
+                <StackPanel>
+                    <CheckBox IsChecked="{Binding EnableProjectContext}" Content="생성한 프로젝트 문맥 사용"
+                              ToolTip="번역 시작 전 프로젝트 DB를 스캔하고 Gemini로 통합 컨텍스트(용어/스타일/템플릿)를 생성/저장하여 모든 배치에 동일하게 주입합니다." />
+                    <TextBlock Text="켜면 번역을 시작할 때 아래 글을 만들어 모든 요청에 함께 보냅니다." Style="{StaticResource XT.Note}" Margin="25,2,0,0" />
+                </StackPanel>
+            </c:Bar>
 
-        <TextBox Grid.Row="2"
-                 Text="{Binding ProjectContextPreview, UpdateSourceTrigger=PropertyChanged}"
-                 Style="{StaticResource XT.EditorTextBox}"
-                 TextWrapping="Wrap"
-                 AcceptsReturn="True"
-                 VerticalScrollBarVisibility="Auto"
-                 HorizontalScrollBarVisibility="Auto" />
-    </Grid>
+            <TextBox Grid.Row="3" Text="{Binding ProjectContextPreview, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource XT.TextArea}" AutomationProperties.Name="프로젝트 문맥" />
+        </Grid>
+    </Border>
 </UserControl>

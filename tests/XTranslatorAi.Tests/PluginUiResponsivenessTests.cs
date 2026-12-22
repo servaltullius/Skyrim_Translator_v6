@@ -26,15 +26,12 @@ public sealed partial class PluginUiLifecycleTests
         Assert.DoesNotContain(cancel.Ancestors(), element => element.Name == wpf + "Expander"
             || (string?)element.Attribute("IsEnabled") is "{Binding IsWorkspaceInteractive}" or "False");
 
-        var toolbar = Assert.Single(root.Elements(wpf + "Grid").Elements(wpf + "Border")
-            .Where(element => (string?)element.Attribute("Grid.Row") == "0"));
-        Assert.Equal("{Binding IsWorkspaceInteractive}", (string?)toolbar.Attribute("IsEnabled"));
         var tabs = Assert.Single(root.Descendants(wpf + "TabControl"));
         Assert.Equal("{Binding IsWorkspaceInteractive}", (string?)tabs.Attribute("IsEnabled"));
         var editors = root.Descendants().Where(element => element.Name.LocalName is
             "Button" or "TextBox" or "PasswordBox" or "ComboBox" or "CheckBox" or "Slider");
         Assert.All(editors.Where(element => element != cancel), element =>
-            Assert.Contains(toolbar, element.Ancestors()));
+            Assert.Contains(element.Ancestors(), above => (string?)above.Attribute("IsEnabled") == "{Binding IsWorkspaceInteractive}"));
         // Window-wide disabling is reserved for Close; it must not override the cancel binding.
         Assert.DoesNotContain("IsWorkspaceInteractive", File.ReadAllText(MainWindowSourcePath("MainWindow.xaml.cs")));
     }

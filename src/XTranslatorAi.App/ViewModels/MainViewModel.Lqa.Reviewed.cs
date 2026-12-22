@@ -93,8 +93,8 @@ public partial class MainViewModel
         // A speech-level mark holds the line's other speech-level results too: those are set again with it.
         var rows = results.Select(result => result.Item1).ToHashSet();
         ApplyLqaReviewedMarks(LqaIssues.Where(issue => rows.Contains(issue.Id)));
+        RecountLqaStates();
         LqaIssuesView.Refresh();
-        OnPropertyChanged(nameof(LqaVisibleSummary));
         if (mark && LqaHideReviewed)
         {
             var after = LqaIssuesView.Cast<LqaIssueViewModel>().ToList();

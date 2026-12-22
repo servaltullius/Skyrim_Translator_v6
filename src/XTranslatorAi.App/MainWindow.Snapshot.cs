@@ -41,7 +41,9 @@ public partial class MainWindow
         using (var context = visual.RenderOpen())
         {
             context.DrawRectangle(Background ?? Brushes.White, null, new Rect(0, 0, root.ActualWidth, root.ActualHeight));
-            context.DrawRectangle(new VisualBrush(root), null, new Rect(0, 0, root.ActualWidth, root.ActualHeight));
+            // Left to itself the brush takes in what is laid out past the window's edge, and shrinks the picture to fit it.
+            var window = new Rect(0, 0, root.ActualWidth, root.ActualHeight);
+            context.DrawRectangle(new VisualBrush(root) { Viewbox = window, ViewboxUnits = BrushMappingMode.Absolute }, null, window);
         }
         bitmap.Render(visual);
         var encoder = new PngBitmapEncoder();

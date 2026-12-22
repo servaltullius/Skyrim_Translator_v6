@@ -71,7 +71,7 @@ public sealed partial class PluginUiLifecycleTests
             await using var fixture = new Fixture();
             var rows = await LoadXmlWorkspaceAsync(fixture, "Iron Sword", "Steel Sword", "Elven Sword");
             fixture.Vm.SelectedEntry = null;
-            fixture.Vm.EntryFilterStatus = StringEntryStatusLabels.ToLabel(StringEntryStatus.Pending);
+            fixture.Vm.EntryStateFilter = fixture.Vm.EntryStates.Single(state => state.Tone == StateTone.Waiting);
             Assert.Equal(rows, VisibleRows(fixture.Vm));
 
             // Translated during a run: the row leaves the "대기" view at once.

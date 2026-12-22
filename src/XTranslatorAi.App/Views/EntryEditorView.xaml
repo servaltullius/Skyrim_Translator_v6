@@ -1,0 +1,280 @@
+<UserControl x:Class="XTranslatorAi.App.Views.EntryEditorView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:c="clr-namespace:XTranslatorAi.App.Controls"
+             c:Fit.ShortBelow="480">
+    <!-- The open row (EntryEditorViewModel). The translation takes what height the rest leaves; the original and the terms keep
+         to a part of it and scroll. In a low one the terms wait for a click (EntryEditorView.xaml.cs), and take the original's
+         place while they are open: there is no room for both beside the translation. -->
+    <UserControl.Resources>
+        <Style x:Key="TermButton" TargetType="{x:Type Button}">
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="FocusVisualStyle" Value="{StaticResource XT.FocusRingInside}" />
+            <Setter Property="ToolTip" Value="{Binding Details}" />
+            <Setter Property="AutomationProperties.Name" Value="{Binding Details}" />
+            <Setter Property="ContextMenu">
+                <Setter.Value>
+                    <ContextMenu>
+                        <MenuItem Header="복사" Command="Copy" CommandTarget="{Binding PlacementTarget, RelativeSource={RelativeSource AncestorType=ContextMenu}}" />
+                    </ContextMenu>
+                </Setter.Value>
+            </Setter>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="{x:Type Button}">
+                        <Border x:Name="Face" Background="Transparent" CornerRadius="4" Padding="6,5">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="52" />
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Text="{Binding SourceTerm}" TextTrimming="CharacterEllipsis" Margin="0,0,10,0" />
+                                <TextBlock Grid.Column="1" Text="{Binding TargetTerm}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" Margin="0,0,10,0" />
+                                <TextBlock Grid.Column="2" Text="{Binding Scope}" Style="{StaticResource XT.Label}" VerticalAlignment="Center" />
+                            </Grid>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Face" Property="Background" Value="{StaticResource XT.PressedBrush}" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+    </UserControl.Resources>
+
+    <Grid Background="{StaticResource XT.GroundBrush}">
+        <Grid>
+            <Grid.Style>
+                <Style TargetType="{x:Type Grid}">
+                    <Setter Property="Margin" Value="16,10,20,8" />
+                    <Style.Triggers>
+                        <Trigger Property="c:Fit.IsShort" Value="True">
+                            <Setter Property="Margin" Value="16,6,20,4" />
+                        </Trigger>
+                        <DataTrigger Binding="{Binding SelectedEntry}" Value="{x:Null}">
+                            <Setter Property="Visibility" Value="Collapsed" />
+                        </DataTrigger>
+                    </Style.Triggers>
+                </Style>
+            </Grid.Style>
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="*" MinHeight="36" />
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+            </Grid.RowDefinitions>
+
+            <c:Bar LastChildFill="True">
+                <Button DockPanel.Dock="Right" Content="&#xE76C;" Command="{Binding NextCommand}" Style="{StaticResource XT.IconButton}" Margin="6,0,0,0"
+                        ToolTip="{Binding NextToolTip}" AutomationProperties.Name="{Binding NextToolTip}" />
+                <Button DockPanel.Dock="Right" Content="&#xE76B;" Command="{Binding PreviousCommand}" Style="{StaticResource XT.IconButton}" Margin="10,0,0,0"
+                        ToolTip="{Binding PreviousToolTip}" AutomationProperties.Name="{Binding PreviousToolTip}" />
+                <DockPanel DataContext="{Binding SelectedEntry}" LastChildFill="True" VerticalAlignment="Center">
+                    <TextBlock DockPanel.Dock="Left" Text="{Binding OrderIndex}" FontSize="15" FontWeight="SemiBold" VerticalAlignment="Center" />
+                    <Border DockPanel.Dock="Left" Style="{StaticResource XT.ToneMark}" Width="9" Height="9" CornerRadius="2" Margin="10,1,6,0" VerticalAlignment="Center" />
+                    <TextBlock DockPanel.Dock="Left" Text="{Binding StatusText}" VerticalAlignment="Center" />
+                    <TextBlock Style="{StaticResource XT.Label}" Margin="12,1,0,0" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" ToolTip="{Binding Edid}">
+                        <Run Text="{Binding Rec, Mode=OneWay}" />
+                        <Run Text="{Binding Edid, Mode=OneWay}" />
+                    </TextBlock>
+                </DockPanel>
+            </c:Bar>
+
+            <TextBlock x:Name="SourceLabel" Grid.Row="1" Text="원문" Style="{StaticResource XT.Label}" Margin="0,8,0,3" />
+            <ScrollViewer x:Name="SourceArea" Grid.Row="2" MaxHeight="90" VerticalScrollBarVisibility="Auto" Focusable="False">
+                <StackPanel DataContext="{Binding SelectedEntry}" Margin="0,0,4,0">
+                    <TextBox Text="{Binding SourceText, Mode=OneWay}" Style="{StaticResource XT.ReadingText}" FontSize="15" AutomationProperties.Name="원문" />
+                    <TextBlock Text="{Binding ErrorNote, Mode=OneWay}" Style="{StaticResource XT.NoteIfAny}" Foreground="{StaticResource XT.RustBrush}" Margin="0,6,0,0" />
+                    <TextBlock Text="{Binding AgentHoldDisplayText, Mode=OneWay}" Style="{StaticResource XT.NoteIfAny}" Margin="0,6,0,0"
+                               ToolTip="에이전트 모드에서 번역할 수 없어 보류(건너뜀)한 행입니다. 직접 수정하거나 '다시 번역'으로 풀 수 있습니다." />
+                    <TextBlock Text="{Binding SourceFixText, Mode=OneWay}" Style="{StaticResource XT.NoteIfAny}" Margin="0,6,0,0" />
+                    <TextBlock Text="{Binding PreviousTranslationText, Mode=OneWay}" Style="{StaticResource XT.NoteIfAny}" Margin="0,6,0,0"
+                               ToolTip="이전 번역판의 같은 레코드 번역입니다. 번역할 때 참고 자료로 보냅니다." />
+                    <TextBlock Text="{Binding PluginLocationText, Mode=OneWay}" Style="{StaticResource XT.NoteIfAny}" Margin="0,6,0,0" />
+                </StackPanel>
+            </ScrollViewer>
+
+            <Grid Grid.Row="3">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="*" />
+                </Grid.RowDefinitions>
+                <DockPanel x:Name="DestLabel" LastChildFill="False">
+                    <DockPanel.Style>
+                        <Style TargetType="{x:Type DockPanel}">
+                            <Setter Property="Margin" Value="0,10,0,4" />
+                            <Style.Triggers>
+                                <Trigger Property="c:Fit.IsShort" Value="True">
+                                    <Setter Property="Margin" Value="0,5,0,3" />
+                                </Trigger>
+                            </Style.Triggers>
+                        </Style>
+                    </DockPanel.Style>
+                    <TextBlock Text="번역문" Style="{StaticResource XT.Label}" />
+                    <TextBlock DockPanel.Dock="Right" FontSize="12" Foreground="{StaticResource XT.BrassTextBrush}" AutomationProperties.LiveSetting="Polite">
+                        <TextBlock.Style>
+                            <Style TargetType="{x:Type TextBlock}">
+                                <Setter Property="Text" Value="" />
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding SelectedEntry.HasUnsavedDestEdit}" Value="True">
+                                        <Setter Property="Text" Value="아직 저장하지 않았습니다" />
+                                    </DataTrigger>
+                                    <DataTrigger Binding="{Binding IsTranslating}" Value="True">
+                                        <Setter Property="Text" Value="번역하는 동안에는 고칠 수 없습니다" />
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </TextBlock.Style>
+                    </TextBlock>
+                </DockPanel>
+                <!-- EditableDestText marks typed text as unsaved; leaving the row saves it. -->
+                <TextBox x:Name="DestBox" Grid.Row="1" Text="{Binding SelectedEntry.EditableDestText, UpdateSourceTrigger=PropertyChanged}"
+                         IsReadOnly="{Binding IsTranslating}" ToolTip="{Binding DestEditorToolTip}" AutomationProperties.Name="번역문" FontSize="15">
+                    <TextBox.Style>
+                        <Style TargetType="{x:Type TextBox}" BasedOn="{StaticResource XT.TextArea}">
+                            <Style.Triggers>
+                                <Trigger Property="c:Fit.IsShort" Value="True">
+                                    <Setter Property="Padding" Value="10,6" />
+                                </Trigger>
+                                <Trigger Property="IsReadOnly" Value="True">
+                                    <Setter Property="Background" Value="{StaticResource XT.GroundBrush}" />
+                                </Trigger>
+                            </Style.Triggers>
+                        </Style>
+                    </TextBox.Style>
+                </TextBox>
+            </Grid>
+
+            <c:Bar Grid.Row="4" Margin="0,8,0,0" LastChildFill="False">
+                <Button Content="저장하고 다음" Command="{Binding SaveAndNextCommand}" Style="{StaticResource XT.PrimaryButton}" ToolTip="{Binding SaveAndNextToolTip}" />
+                <Button Content="저장" Command="{Binding SaveSelectedDestCommand}" Margin="6,0,0,0" ToolTip="번역문을 저장합니다(Ctrl+S). 다른 행으로 가면 저절로 저장합니다." />
+                <c:MenuButton DockPanel.Dock="Right" Content="&#xE712;" Style="{StaticResource XT.IconButton}" Margin="6,0,0,0" ToolTip="더 보기" AutomationProperties.Name="더 보기">
+                    <c:MenuButton.ContextMenu>
+                        <ContextMenu>
+                            <MenuItem Command="{Binding ToggleSourceFixCommand}"
+                                      ToolTip="원문이 잘못돼서(다른 레코드 문장을 붙여 넣음, 뜻이 바뀌는 오타 등) 일부러 다르게 번역한 행입니다. 표시하면 품질 검사는 이 행의 태그만 확인합니다. 다시 번역하면 표시가 풀립니다.">
+                                <MenuItem.Style>
+                                    <Style TargetType="{x:Type MenuItem}" BasedOn="{StaticResource {x:Type MenuItem}}">
+                                        <Setter Property="Header" Value="원문 오류 수정으로 표시" />
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding SelectedEntry.IsSourceFix}" Value="True">
+                                                <Setter Property="Header" Value="원문 오류 수정 표시 해제" />
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </MenuItem.Style>
+                            </MenuItem>
+                        </ContextMenu>
+                    </c:MenuButton.ContextMenu>
+                </c:MenuButton>
+                <Button DockPanel.Dock="Right" Content="다시 번역" Command="{Binding RetranslateOpenRowCommand}" Margin="6,0,0,0"
+                        ToolTip="이 행의 번역을 지우고 대기로 되돌립니다. '번역 시작'을 누르면 다시 번역합니다." />
+            </c:Bar>
+
+            <Expander x:Name="Terms" Grid.Row="5" Margin="0,2,0,0" IsExpanded="True">
+                <Expander.Header>
+                    <TextBlock>
+                        <Run Text="이 행에 나온 용어" />
+                        <Run Text="{Binding RowTerms.Count, Mode=OneWay}" Foreground="{StaticResource XT.MuteBrush}" />
+                    </TextBlock>
+                </Expander.Header>
+                <StackPanel>
+                    <!-- In a low window it stands beside the heading, whose line is empty there: the terms get its own. -->
+                    <c:Bar LastChildFill="True">
+                        <c:Bar.Style>
+                            <Style TargetType="{x:Type c:Bar}">
+                                <Setter Property="Margin" Value="0,0,0,4" />
+                                <Style.Triggers>
+                                    <Trigger Property="c:Fit.IsShort" Value="True">
+                                        <Setter Property="Margin" Value="156,-32,0,2" />
+                                    </Trigger>
+                                </Style.Triggers>
+                            </Style>
+                        </c:Bar.Style>
+                        <c:MenuButton DockPanel.Dock="Right" Style="{StaticResource XT.Button}" Content="보기" Margin="6,0,0,0" ToolTip="찾은 용어를 늘어놓는 순서와, 찾을 용어집을 고릅니다."
+                                      Visibility="{Binding IsLookingUp, Converter={StaticResource XT.VisibleWhen}}">
+                            <c:MenuButton.ContextMenu>
+                                <ContextMenu>
+                                    <MenuItem Header="정렬" ItemsSource="{Binding GlossaryLookupSort.Choices}" ItemContainerStyle="{StaticResource XT.SortChoice}" />
+                                    <MenuItem Header="거꾸로 정렬" IsCheckable="True" IsChecked="{Binding GlossaryLookupSort.IsDescending}" />
+                                    <Separator />
+                                    <MenuItem Header="프로젝트 용어집에서 찾기" IsCheckable="True" IsChecked="{Binding GlossaryLookupIncludeProject}" />
+                                    <MenuItem Header="전체 용어집에서 찾기" IsCheckable="True" IsChecked="{Binding GlossaryLookupIncludeGlobal}" />
+                                </ContextMenu>
+                            </c:MenuButton.ContextMenu>
+                        </c:MenuButton>
+                        <TextBox Text="{Binding GlossaryLookupText, UpdateSourceTrigger=PropertyChanged}" c:Skin.Placeholder="용어집에서 다른 낱말 찾기" AutomationProperties.Name="용어집에서 찾기" />
+                    </c:Bar>
+                    <ItemsControl x:Name="TermList" MaxHeight="120" Focusable="False" VirtualizingPanel.IsVirtualizing="True" VirtualizingPanel.VirtualizationMode="Recycling"
+                                  KeyboardNavigation.TabNavigation="Once" KeyboardNavigation.DirectionalNavigation="Contained">
+                        <ItemsControl.Style>
+                            <Style TargetType="{x:Type ItemsControl}">
+                                <Setter Property="ItemsSource" Value="{Binding RowTerms}" />
+                                <Setter Property="Template">
+                                    <Setter.Value>
+                                        <ControlTemplate TargetType="{x:Type ItemsControl}">
+                                            <ScrollViewer CanContentScroll="True" VerticalScrollBarVisibility="Auto" Focusable="False">
+                                                <ItemsPresenter />
+                                            </ScrollViewer>
+                                        </ControlTemplate>
+                                    </Setter.Value>
+                                </Setter>
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding IsLookingUp}" Value="True">
+                                        <Setter Property="ItemsSource" Value="{Binding GlossaryLookupResultsView}" />
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </ItemsControl.Style>
+                        <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate>
+                                <VirtualizingStackPanel />
+                            </ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <Button Style="{StaticResource TermButton}" />
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                    <TextBlock Margin="6,2,0,4">
+                        <TextBlock.Style>
+                            <Style TargetType="{x:Type TextBlock}" BasedOn="{StaticResource XT.Note}">
+                                <Setter Property="Text" Value="용어집에 있는 낱말이 이 행에는 없습니다." />
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding IsFindingRowTerms}" Value="True">
+                                        <Setter Property="Text" Value="용어를 찾고 있습니다." />
+                                    </DataTrigger>
+                                    <DataTrigger Binding="{Binding IsLookingUp}" Value="True">
+                                        <Setter Property="Text" Value="용어집에서 찾지 못했습니다." />
+                                    </DataTrigger>
+                                    <DataTrigger Binding="{Binding HasItems, ElementName=TermList}" Value="True">
+                                        <Setter Property="Visibility" Value="Collapsed" />
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </TextBlock.Style>
+                    </TextBlock>
+                </StackPanel>
+            </Expander>
+        </Grid>
+
+        <TextBlock Text="왼쪽에서 행을 고르면&#10;여기에서 번역문을 고칠 수 있습니다." TextAlignment="Center" HorizontalAlignment="Center" VerticalAlignment="Center">
+            <TextBlock.Style>
+                <Style TargetType="{x:Type TextBlock}" BasedOn="{StaticResource XT.Note}">
+                    <Setter Property="Visibility" Value="Collapsed" />
+                    <Style.Triggers>
+                        <DataTrigger Binding="{Binding SelectedEntry}" Value="{x:Null}">
+                            <Setter Property="Visibility" Value="Visible" />
+                        </DataTrigger>
+                    </Style.Triggers>
+                </Style>
+            </TextBlock.Style>
+        </TextBlock>
+    </Grid>
+</UserControl>

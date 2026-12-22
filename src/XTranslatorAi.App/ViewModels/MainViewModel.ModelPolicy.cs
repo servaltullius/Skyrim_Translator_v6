@@ -34,38 +34,38 @@ public partial class MainViewModel
         var maxOut = ComputeMaxOutputTokens(model);
 
         var temp = GeminiTranslationPolicy.GetTemperatureForTranslation(model, TranslationTemperature);
-        var tempText = temp is null ? "default" : temp.Value.ToString("0.###");
+        var tempText = temp is null ? "모델의 기본값" : temp.Value.ToString("0.###");
 
         var thinking = GeminiTranslationPolicy.GetThinkingConfigForTranslation(model);
         var thinkingText = DescribeThinkingConfig(thinking);
 
-        var maxOutText = MaxOutputTokensOverride > 0 ? $"override({maxOut})" : $"auto({maxOut})";
-        if (EnableAdaptiveOutputBudget) maxOutText = $"adaptive(상한 {maxOut})";
+        var maxOutText = EnableAdaptiveOutputBudget ? $"요청마다 조절(최대 {maxOut:N0}토큰)"
+            : MaxOutputTokensOverride > 0 ? $"{maxOut:N0}토큰" : $"자동({maxOut:N0}토큰)";
 
-        return $"GenCfg: temp={tempText}, think={thinkingText}, maxOut={maxOutText}";
+        return $"지금 모델 {model}: 추론 {thinkingText}, 온도 {tempText}, 출력 상한 {maxOutText}";
     }
 
     private string BuildGeminiTranslationConfigToolTip()
     {
         var model = (SelectedModel ?? "").Trim();
+        var temperature = GeminiTranslationPolicy.GetTemperatureForTranslation(model, TranslationTemperature);
         var sb = new StringBuilder();
-        sb.AppendLine("Translation request config (effective):");
-        AppendModelLine(sb, model);
-
-        var temp = GeminiTranslationPolicy.GetTemperatureForTranslation(model, TranslationTemperature);
-        AppendTemperatureLine(sb, temp);
-
-        var thinking = GeminiTranslationPolicy.GetThinkingConfigForTranslation(model);
-        AppendThinkingLine(sb, thinking);
-
-        var modelLimit = GetModelOutputTokenLimit(model);
-        var maxOut = ComputeMaxOutputTokens(model);
-        AppendMaxOutputLine(sb, maxOut, MaxOutputTokensOverride > 0, modelLimit);
+        sb.AppendLine("번역을 요청할 때 보내는 설정입니다.");
+        sb.AppendLine($"모델: {(model.Length == 0 ? "고르지 않음" : model)}");
+        sb.AppendLine($"온도: {(temperature is null ? "모델의 기본값(보내지 않음)" : temperature.Value.ToString("0.###"))}");
+        sb.AppendLine($"추론: {DescribeThinkingConfig(GeminiTranslationPolicy.GetThinkingConfigForTranslation(model))}");
+        sb.Append($"출력 상한: {ComputeMaxOutputTokens(model):N0}토큰({(MaxOutputTokensOverride > 0 ? "직접 정함" : "자동")})");
+        sb.AppendLine(GetModelOutputTokenLimit(model) is { } limit ? $", 모델의 한도 {limit:N0}토큰" : "");
         if (EnableAdaptiveOutputBudget)
-            sb.AppendLine("실험 옵션: 실제 요청 상한은 원문 길이/보호 토큰 수에 따라 위 상한 이하로 조절됩니다.");
-        AppendTranslationConfigNote(sb);
-
-        return sb.ToString().TrimEnd();
+            sb.AppendLine("실험 옵션이 켜져 있어, 요청마다 원문 길이와 보호할 태그 수에 맞춰 이보다 작게 보냅니다.");
+        sb.AppendLine();
+        sb.AppendLine("모델마다 다른 점");
+        sb.AppendLine("- Gemini 3: 온도 같은 표본 추출 값을 보내지 않습니다. 새 모델은 이 값을 더는 권하지 않습니다.");
+        sb.AppendLine("- 'latest' 별칭과 모르는 모델: 표본 추출 값도, 후보 여러 개도 요청하지 않습니다.");
+        sb.AppendLine("- 추론은 Gemini 3.8 Flash가 '낮게', Gemini 3.1 Flash-Lite가 '최소로'입니다. 다른 Gemini 3 Flash는 모델의 기본값, 다른 Flash-Lite는 '높게'입니다.");
+        sb.AppendLine("- Gemini 2.5 Flash-Lite: 온도와 추론을 모델의 기본값에 맡깁니다.");
+        sb.Append("- Gemini 3.8 Flash의 추론은 낮게·중간·높게만 됩니다. 최소로 하거나 끌 수 없습니다.");
+        return sb.ToString();
     }
 
     private string BuildSelectedModelCostSummary()
@@ -78,104 +78,28 @@ public partial class MainViewModel
 
         if (!GeminiPricingTable.TryGetPricing(model, out var pricing))
         {
-            return "Pricing: unknown model";
+            return "이 모델의 요금은 알 수 없습니다.";
         }
 
-        return $"표준 텍스트 요금 · In ${pricing.InputUsdPer1M}/1M · Out ${pricing.OutputUsdPer1M}/1M · Cache ${pricing.CacheUsdPer1M}/1M · {DateTime.UtcNow:yyyy-MM-dd} UTC";
-    }
-
-    private static void AppendModelLine(StringBuilder sb, string model)
-    {
-        sb.Append("Model: ");
-        sb.AppendLine(string.IsNullOrWhiteSpace(model) ? "(none)" : model);
-    }
-
-    private static void AppendTemperatureLine(StringBuilder sb, double? temperature)
-    {
-        sb.Append("Temperature: ");
-        if (temperature is null)
-        {
-            sb.AppendLine("API default (field omitted)");
-            return;
-        }
-
-        sb.Append(temperature.Value.ToString("0.###"));
-        sb.AppendLine(" (field sent)");
-    }
-
-    private static void AppendThinkingLine(StringBuilder sb, GeminiThinkingConfig? thinking)
-    {
-        sb.Append("Thinking: ");
-        if (thinking is null)
-        {
-            sb.AppendLine("API default (field omitted)");
-        }
-        else if (thinking.ThinkingBudget == 0)
-        {
-            sb.AppendLine("disabled (budget=0)");
-        }
-        else if (!string.IsNullOrWhiteSpace(thinking.ThinkingLevel))
-        {
-            sb.Append("level=");
-            sb.AppendLine(thinking.ThinkingLevel);
-        }
-        else if (thinking.ThinkingBudget is not null)
-        {
-            sb.Append("budget=");
-            sb.AppendLine(thinking.ThinkingBudget.Value.ToString());
-        }
-        else
-        {
-            sb.AppendLine("custom");
-        }
-    }
-
-    private static void AppendMaxOutputLine(StringBuilder sb, int maxOutputTokens, bool isOverride, int? modelLimit)
-    {
-        sb.Append("Max output tokens: ");
-        sb.Append(maxOutputTokens);
-        sb.Append(isOverride ? " (override)" : " (auto)");
-        if (modelLimit is > 0)
-        {
-            sb.Append(" | model limit=");
-            sb.Append(modelLimit.Value);
-        }
-        sb.AppendLine();
-    }
-
-    private static void AppendTranslationConfigNote(StringBuilder sb)
-    {
-        sb.AppendLine();
-        sb.AppendLine("Note:");
-        sb.AppendLine("- Gemini 3: sampling controls are omitted; newer models deprecate temperature/topP/topK.");
-        sb.AppendLine("- Latest aliases and unrecognized models omit sampling controls and multiple-candidate requests.");
-        sb.AppendLine("- Gemini 3.8 Flash: low; Gemini 3.1 Flash-Lite: minimal (exact stable IDs).");
-        sb.AppendLine("- Other Gemini 3 Flash models use API defaults; other Flash-Lite models retain high.");
-        sb.AppendLine("- Gemini 2.5 Flash Lite: temperature/thinkingConfig are omitted to use API defaults.");
-        sb.AppendLine("- Gemini 3.8 Flash supports low/medium/high thinking, not minimal or budget=0.");
+        return $"표준 요금(100만 토큰마다): 입력 ${pricing.InputUsdPer1M}, 출력 ${pricing.OutputUsdPer1M}, 캐시 ${pricing.CacheUsdPer1M}({DateTime.UtcNow:yyyy-MM-dd} 기준)";
     }
 
     private static string DescribeThinkingConfig(GeminiThinkingConfig? thinking)
-    {
-        if (thinking is null)
+        => thinking switch
         {
-            return "default";
-        }
-        if (thinking.ThinkingBudget == 0)
-        {
-            return "off";
-        }
-        if (!string.IsNullOrWhiteSpace(thinking.ThinkingLevel))
-        {
-            return thinking.ThinkingLevel.Trim();
-        }
-        if (thinking.ThinkingBudget is not null)
-        {
-            return $"budget={thinking.ThinkingBudget.Value}";
-        }
-
-        return "custom";
-    }
+            null => "모델의 기본값",
+            { ThinkingBudget: 0 } => "끔",
+            { ThinkingLevel: { } level } when !string.IsNullOrWhiteSpace(level) => level.Trim().ToLowerInvariant() switch
+            {
+                "minimal" => "최소로",
+                "low" => "낮게",
+                "medium" => "중간",
+                "high" => "높게",
+                var other => other,
+            },
+            { ThinkingBudget: { } budget } => $"{budget:N0}토큰까지",
+            _ => "따로 정함",
+        };
 
     private int ComputeMaxOutputTokens(string modelName)
     {
@@ -239,11 +163,8 @@ public partial class MainViewModel
     }
 
     /// <summary>The advanced-settings header: 0 means the model's own limit, which "출력 상한 0" did not say.</summary>
-    public string MaxOutputTokensSummary => MaxOutputTokensOverride > 0 ? $"출력 상한 {MaxOutputTokensOverride}" : "출력 상한 자동";
-
     partial void OnMaxOutputTokensOverrideChanged(int value)
     {
-        OnPropertyChanged(nameof(MaxOutputTokensSummary));
         OnPropertyChanged(nameof(EffectiveGeminiTranslationConfigSummary));
         OnPropertyChanged(nameof(EffectiveGeminiTranslationConfigToolTip));
     }

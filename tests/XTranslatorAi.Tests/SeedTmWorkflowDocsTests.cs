@@ -20,7 +20,7 @@ public class SeedTmWorkflowDocsTests
             string.Join('\n', importSection),
             "## 앱 import",
             "- 가져오기 TSV는 `Source<TAB>Target` 형식이어야 한다.",
-            "- 앱의 `게임 시리즈` 선택기를 `Starfield`로 설정한 뒤 `설정·도구` 탭의 `시리즈 TM 가져오기`에서 `artifacts/tm/starfield-franchise-tm.tsv`를 선택한다."
+            "- 앱 왼쪽 아래의 `게임`을 `Starfield`로 설정한 뒤 `설정`의 `시리즈 TM 가져오기`에서 `artifacts/tm/starfield-franchise-tm.tsv`를 선택한다."
         );
     }
 

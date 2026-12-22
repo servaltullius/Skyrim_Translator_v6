@@ -25,6 +25,13 @@ public partial class MainViewModel
     private Task RetranslateVisibleAsync()
         => RetranslateAsync(EntriesView.OfType<StringEntryViewModel>().Where(MatchesEntryFilter).ToList(), "목록에 보이는 행");
 
+    /// <summary>The row in the editor alone, whichever rows are selected in the list.</summary>
+    [RelayCommand(CanExecute = nameof(CanRetranslateOpenRow))]
+    private Task RetranslateOpenRowAsync()
+        => RetranslateAsync(SelectedEntry is { } open ? new[] { open } : System.Array.Empty<StringEntryViewModel>(), "선택한 행");
+
+    private bool CanRetranslateOpenRow() => CanRetranslate() && SelectedEntry != null;
+
     private bool CanRetranslate() => IsProjectLoaded && !IsTranslating && IsWorkspaceInteractive && !IsLqaScanning;
 
     private async Task RetranslateAsync(IReadOnlyList<StringEntryViewModel> rows, string scope)

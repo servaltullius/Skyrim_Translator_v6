@@ -145,6 +145,7 @@ public partial class MainViewModel
 
         RebuildGlobalGlossaryCategoryFilters();
         GlobalGlossaryView.Refresh();
+        QueueTermsRefresh();
     }
 
     [RelayCommand(CanExecute = nameof(CanDeleteGlobalGlossaryEntry))]
@@ -153,8 +154,8 @@ public partial class MainViewModel
         if (SelectedGlobalGlossaryEntry == null || !AreGlobalGlossaryRowsFromSelectedFranchise()) return;
 
         var confirm = _uiInteractionService.ShowMessage(
-            $"선택한 전역 용어집 항목을 삭제할까요?\n\n- {SelectedGlobalGlossaryEntry.SourceTerm} => {SelectedGlobalGlossaryEntry.TargetTerm}",
-            "전역 용어집 삭제",
+            $"선택한 전체 용어집 항목을 삭제할까요?\n\n- {SelectedGlobalGlossaryEntry.SourceTerm} => {SelectedGlobalGlossaryEntry.TargetTerm}",
+            "전체 용어집 삭제",
             UiMessageBoxButton.YesNo,
             UiMessageBoxImage.Warning
         );

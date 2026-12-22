@@ -25,6 +25,7 @@ public partial class MainViewModel
     {
         OnPropertyChanged(nameof(IsWorkspaceInteractive));
         OpenFileCommand.NotifyCanExecuteChanged();
+        OpenRecentFileCommand.NotifyCanExecuteChanged();
         StartTranslationCommand.NotifyCanExecuteChanged();
         EstimateCostCommand.NotifyCanExecuteChanged();
         GenerateProjectContextCommand.NotifyCanExecuteChanged();
@@ -34,6 +35,7 @@ public partial class MainViewModel
         SaveSelectedDestCommand.NotifyCanExecuteChanged();
         RetranslateSelectedCommand.NotifyCanExecuteChanged();
         RetranslateVisibleCommand.NotifyCanExecuteChanged();
+        RetranslateOpenRowCommand.NotifyCanExecuteChanged();
         ToggleSourceFixCommand.NotifyCanExecuteChanged();
         ImportPreviousTranslationCommand.NotifyCanExecuteChanged();
         ClearPreviousTranslationCommand.NotifyCanExecuteChanged();
@@ -78,7 +80,8 @@ public partial class MainViewModel
         // Discover generated async commands so newly added commands receive the same boundary.
         var tasks = GetType().GetProperties(BindingFlags.Instance | BindingFlags.Public)
             .Where(property => typeof(IAsyncRelayCommand).IsAssignableFrom(property.PropertyType)
-                               && property.Name != nameof(OpenFileCommand))
+                               // An open waits here itself.
+                               && property.Name is not (nameof(OpenFileCommand) or nameof(OpenRecentFileCommand)))
             .Select(property => (IAsyncRelayCommand?)property.GetValue(this))
             .Select(command => command?.ExecutionTask)
             .Where(task => task != null && !task.IsCompleted)
@@ -129,7 +132,7 @@ public partial class MainViewModel
         try
         {
             await StopAllProjectOperationsAsync();
-            foreach (var opening in new[] { OpenFileCommand.ExecutionTask, _droppedFileOpen })
+            foreach (var opening in new[] { OpenFileCommand.ExecutionTask, OpenRecentFileCommand.ExecutionTask, _droppedFileOpen })
             {
                 if (opening is { IsCompleted: false })
                 {

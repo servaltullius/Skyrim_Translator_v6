@@ -16,7 +16,7 @@ public class BundledFranchiseTmWorkflowDocsTests
         Assert.Contains("내장 Starfield TM은 Starfield 프로젝트를 처음 열 때 자동으로 넣습니다.", readme, StringComparison.Ordinal);
         // The Fallout seed is only three English-preserving pairs. Do not describe it as a Korean TM.
         Assert.Contains("영문 유지 3쌍", readme, StringComparison.Ordinal);
-        Assert.Contains("직접 만든 TSV는 `설정·도구` 탭의 `시리즈 TM 가져오기`로 계속 가져올 수 있습니다.", readme, StringComparison.Ordinal);
+        Assert.Contains("직접 만든 TSV는 `설정`의 `시리즈 TM 가져오기`로 계속 가져올 수 있습니다.", readme, StringComparison.Ordinal);
     }
 
     private static string ReadRepoFile(string relativePath)

@@ -2,9 +2,11 @@ using System;
 using System.Collections.Generic;
 using System.Collections.Specialized;
 using System.ComponentModel;
+using System.Diagnostics.CodeAnalysis;
 using System.Linq;
+using System.Windows.Data;
 using System.Windows.Threading;
-using XTranslatorAi.Core.Models;
+using CommunityToolkit.Mvvm.Input;
 using XTranslatorAi.Core.Text;
 
 namespace XTranslatorAi.App.ViewModels;
@@ -16,10 +18,61 @@ public partial class MainViewModel
     // selected row therefore stays visible until the selection moves (IsOpenInEditor turns false and
     // OnEntryPropertyChanged checks the row again), or until the user changes the filter itself.
     private bool _isApplyingEntryFilterChange;
+    private bool _isClearingEntryFilters;
+
+    /// <summary>The rows counted by state: the legend over the list, each entry a filter.</summary>
+    public IReadOnlyList<Tally> EntryStates { get; } = StateTones.CreateRowTallies();
+
+    private Tally? _entryStateFilter;
+
+    /// <summary>The state the list shows; "전체" when nothing else is picked.</summary>
+    [AllowNull]
+    public Tally EntryStateFilter
+    {
+        get => _entryStateFilter ?? EntryStates[0];
+        set
+        {
+            var picked = value ?? EntryStates[0];
+            var changed = !ReferenceEquals(picked, EntryStateFilter);
+            _entryStateFilter = picked;
+            // Told also when nothing changed: Ctrl+click takes the legend's mark off without picking another.
+            OnPropertyChanged();
+            if (!changed) return;
+            RecountEntryStates();
+            ApplyEntryFilterChange();
+        }
+    }
+
+    public bool IsEntryFilterOn => !ReferenceEquals(EntryStateFilter, EntryStates[0]) || EntryFilterTagsOnly || EntryFilterTagMismatchOnly
+                                   || !string.IsNullOrWhiteSpace(EntryFilterText);
+
+    public IReadOnlyList<EntrySort> EntrySorts => EntrySort.All;
+
+    partial void OnSelectedEntrySortChanged(EntrySort value) => ApplyEntrySort();
+
+    partial void OnEntrySortDescendingChanged(bool value) => ApplyEntrySort();
+
+    private void ApplyEntrySort() => ((ListCollectionView)EntriesView).CustomSort = SelectedEntrySort.ToComparer(EntrySortDescending);
+
+    [RelayCommand]
+    private void ClearEntryFilters()
+    {
+        _isClearingEntryFilters = true;
+        try
+        {
+            EntryFilterTagsOnly = false;
+            EntryFilterText = "";
+            EntryStateFilter = EntryStates[0];
+        }
+        finally
+        {
+            _isClearingEntryFilters = false;
+        }
+
+        ApplyEntryFilterChange();
+    }
 
     partial void OnEntryFilterTextChanged(string value) => ApplyEntryFilterChange();
-
-    partial void OnEntryFilterStatusChanged(string value) => ApplyEntryFilterChange();
 
     partial void OnEntryFilterTagsOnlyChanged(bool value)
     {
@@ -45,6 +98,9 @@ public partial class MainViewModel
 
     private void ApplyEntryFilterChange()
     {
+        // Each filter taken off on the way would go over every row again.
+        if (_isClearingEntryFilters) return;
+        OnPropertyChanged(nameof(IsEntryFilterOn));
         _isApplyingEntryFilterChange = true;
         try
         {
@@ -82,7 +138,7 @@ public partial class MainViewModel
         nameof(StringEntryViewModel.Rec),
         nameof(StringEntryViewModel.SourceText),
         nameof(StringEntryViewModel.DestText),
-        nameof(StringEntryViewModel.Status),
+        nameof(StringEntryViewModel.Tone),
         nameof(StringEntryViewModel.ErrorMessage),
         nameof(StringEntryViewModel.AgentHoldReason),
         nameof(StringEntryViewModel.IsOpenInEditor),
@@ -104,6 +160,34 @@ public partial class MainViewModel
             var visible = EntriesView is System.Windows.Data.CollectionView view ? view.Count : TotalCount;
             return visible == Entries.Count ? $"전체 {Entries.Count}행" : $"표시 {visible} / 전체 {Entries.Count}행";
         }
+    }
+
+    /// <summary>What the list shows when it has no row to show; null while it has any.</summary>
+    public EmptyState? EntriesEmpty
+        => !IsProjectLoaded || !((CollectionView)EntriesView).IsEmpty ? null
+            : Entries.Count == 0 ? new EmptyState("번역할 글이 없습니다", "이 파일에는 화면에 나오는 글이 없습니다.")
+            : new EmptyState("조건에 맞는 행이 없습니다", "찾는 말이나 고른 상태를 바꿔 보세요.", "모두 보기", ClearEntryFiltersCommand);
+
+    private void NotifyVisibleEntriesChanged()
+    {
+        OnPropertyChanged(nameof(VisibleEntrySummary));
+        OnPropertyChanged(nameof(EntriesEmpty));
+    }
+
+    private bool _entryRecountQueued;
+
+    private void RecountEntryStates() => Tally.Recount(EntryStates, Entries.Select(entry => entry.Tone), EntryStateFilter);
+
+    // Once for the rows a run changes together: 300 of them come in at a time.
+    private void QueueEntryRecount()
+    {
+        if (_entryRecountQueued) return;
+        _entryRecountQueued = true;
+        Dispatcher.CurrentDispatcher.BeginInvoke(DispatcherPriority.Background, new Action(() =>
+        {
+            _entryRecountQueued = false;
+            RecountEntryStates();
+        }));
     }
 
     private bool RecordEntryFilter(object obj)
@@ -132,6 +216,7 @@ public partial class MainViewModel
                 Watch(entry);
             }
 
+            RecountEntryStates();
             return;
         }
 
@@ -145,6 +230,8 @@ public partial class MainViewModel
         {
             Watch(entry);
         }
+
+        QueueEntryRecount();
     }
 
     private void Watch(StringEntryViewModel entry)
@@ -164,6 +251,7 @@ public partial class MainViewModel
     {
         // Typed, rewritten by a tool or cleared for another translation: the file just saved is behind the rows now.
         if (e.PropertyName == nameof(StringEntryViewModel.DestText)) SavedFilePath = null;
+        if (e.PropertyName == nameof(StringEntryViewModel.Tone)) QueueEntryRecount();
 
         if (sender is not StringEntryViewModel entry || e.PropertyName == null || !EntryFilterProperties.Contains(e.PropertyName))
         {
@@ -219,25 +307,9 @@ public partial class MainViewModel
 
     private bool MatchesEntryFilter(StringEntryViewModel entry)
     {
-        var statusFilter = (EntryFilterStatus ?? "").Trim();
-        if (!string.IsNullOrWhiteSpace(statusFilter) && statusFilter != EntryStatusAll)
+        if (!EntryStateFilter.Includes(entry.Tone))
         {
-            if (statusFilter == EntryStatusNeedsReview)
-            {
-                if (entry.Status != StringEntryStatus.Pending
-                    && entry.Status != StringEntryStatus.Error
-                    && entry.Status != StringEntryStatus.Edited)
-                {
-                    return false;
-                }
-            }
-            else if (StringEntryStatusLabels.TryParse(statusFilter, out var status))
-            {
-                if (entry.Status != status)
-                {
-                    return false;
-                }
-            }
+            return false;
         }
 
         var q = (EntryFilterText ?? "").Trim();

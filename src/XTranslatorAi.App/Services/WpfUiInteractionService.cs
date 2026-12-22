@@ -68,6 +68,20 @@ public sealed class WpfUiInteractionService : IUiInteractionService
 
     public bool TryShowFileInFolder(string path) => TryStartExplorer($"/select,\"{path}\"");
 
+    public bool TryCopyText(string text)
+    {
+        try
+        {
+            Clipboard.SetDataObject(text, copy: true);
+            return true;
+        }
+        catch (System.Runtime.InteropServices.ExternalException ex)
+        {
+            AppLog.Write($"WARN 클립보드에 복사하지 못했습니다: {ex.Message}");
+            return false;
+        }
+    }
+
     private static bool TryStartExplorer(string arguments)
     {
         try

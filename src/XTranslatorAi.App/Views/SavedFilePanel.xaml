@@ -1,6 +1,7 @@
 <UserControl x:Class="XTranslatorAi.App.Views.SavedFilePanel"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
-             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:c="clr-namespace:XTranslatorAi.App.Controls">
     <!-- Where the last save went (MainViewModel.SavedFile). It takes no room until something was saved, nor while a key is
          asked for: both panels at once left the smallest window no list. -->
     <UserControl.Style>
@@ -17,17 +18,18 @@
         </Style>
     </UserControl.Style>
 
-    <Border Background="#F0FDF4" BorderBrush="{StaticResource XT.SuccessBrush}" BorderThickness="1" CornerRadius="8" Padding="12,3">
-        <DockPanel LastChildFill="True">
-            <Button DockPanel.Dock="Right" Content="닫기" Command="{Binding CloseSavedFileCommand}" Style="{StaticResource XT.ToolbarButton}" Margin="0" VerticalAlignment="Center" />
-            <Button DockPanel.Dock="Right" Content="폴더 열기" Command="{Binding OpenSavedFolderCommand}" Style="{StaticResource XT.ToolbarButton}" Margin="12,0,6,0" VerticalAlignment="Center"
+    <Border Background="{StaticResource XT.MossSoftBrush}" CornerRadius="6" Padding="12,3,6,3">
+        <c:Bar LastChildFill="True">
+            <Button DockPanel.Dock="Right" Content="&#xE711;" Command="{Binding CloseSavedFileCommand}" Style="{StaticResource XT.QuietButton}" FontFamily="{StaticResource XT.IconFont}" FontSize="11"
+                    ToolTip="닫기" AutomationProperties.Name="닫기" />
+            <Button DockPanel.Dock="Right" Content="폴더 열기" Command="{Binding OpenSavedFolderCommand}" Style="{StaticResource XT.QuietButton}" Margin="12,0,2,0"
                     ToolTip="탐색기에서 저장한 파일이 있는 폴더를 엽니다." />
             <!-- Two lines at most; the tooltip has the longest paths whole. -->
-            <TextBlock TextWrapping="Wrap" TextTrimming="CharacterEllipsis" MaxHeight="36" ToolTip="{Binding SavedFilePath}"
-                       VerticalAlignment="Center" Foreground="{StaticResource XT.TextBrush}" AutomationProperties.LiveSetting="Polite">
+            <TextBlock TextWrapping="Wrap" TextTrimming="CharacterEllipsis" MaxHeight="36" ToolTip="{Binding SavedFilePath}" VerticalAlignment="Center"
+                       AutomationProperties.LiveSetting="Polite">
                 <Run Text="저장했습니다" FontWeight="SemiBold" />
                 <Run Text="{Binding SavedFilePath, Mode=OneWay}" />
             </TextBlock>
-        </DockPanel>
+        </c:Bar>
     </Border>
 </UserControl>

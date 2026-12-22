@@ -19,7 +19,7 @@ using XTranslatorAi.Core.Xml;
 
 namespace XTranslatorAi.App.ViewModels;
 
-public partial class MainViewModel : ObservableObject, ITranslationRunnerStatusPort, ITranslationRunnerFlowControlPort, ITranslationRunnerFailoverPort, IStringsTabHost, ICompareTabHost, IProjectGlossaryTabHost, IGlobalGlossaryTabHost, IGlobalTranslationMemoryTabHost, IPromptTabHost, IProjectContextTabHost, IApiLogsTabHost, ILqaTabHost
+public partial class MainViewModel : ObservableObject, ITranslationRunnerStatusPort, ITranslationRunnerFlowControlPort, ITranslationRunnerFailoverPort, IStringsTabHost, ICompareTabHost, IProjectGlossaryTabHost, IGlobalGlossaryTabHost, IGlobalTranslationMemoryTabHost, IPromptTabHost, IProjectContextTabHost, IApiLogsTabHost, ILqaTabHost, IEntryEditorHost
 {
     private readonly HttpClient _httpClient;
     private readonly GeminiClient _geminiClient;
@@ -54,7 +54,6 @@ public partial class MainViewModel : ObservableObject, ITranslationRunnerStatusP
 
     public ObservableRangeCollection<StringEntryViewModel> Entries => _projectState.Entries;
     public ICollectionView EntriesView { get; }
-    public ObservableRangeCollection<string> EntryStatusFilterValues { get; } = new();
     public ObservableRangeCollection<GlossaryEntryViewModel> Glossary { get; } = new();
     public ICollectionView GlossaryView { get; }
     public ObservableRangeCollection<string> GlossaryCategoryFilterValues { get; } = new();
@@ -158,14 +157,9 @@ public partial class MainViewModel : ObservableObject, ITranslationRunnerStatusP
         // filter result changes are handled one by one instead; see OnEntryPropertyChanged.
         EntriesView.Filter = RecordEntryFilter;
         Entries.CollectionChanged += OnEntriesCollectionChanged;
-        ((System.Collections.Specialized.INotifyCollectionChanged)EntriesView).CollectionChanged += (_, _) => OnPropertyChanged(nameof(VisibleEntrySummary));
-        EntryStatusFilterValues.ReplaceAll(
-            new[]
-            {
-                EntryStatusAll,
-                EntryStatusNeedsReview,
-            }.Concat(StringEntryStatusLabels.FilterLabels())
-        );
+        ((System.Collections.Specialized.INotifyCollectionChanged)EntriesView).CollectionChanged += (_, _) => NotifyVisibleEntriesChanged();
+        Glossary.CollectionChanged += (_, _) => QueueTermsRefresh();
+        GlobalGlossary.CollectionChanged += (_, _) => QueueTermsRefresh();
 
         GlossaryView = CollectionViewSource.GetDefaultView(Glossary);
         GlossaryView.Filter = GlossaryFilter;
@@ -182,7 +176,10 @@ public partial class MainViewModel : ObservableObject, ITranslationRunnerStatusP
 
         LqaIssuesView = CollectionViewSource.GetDefaultView(LqaIssues);
         LqaIssuesView.Filter = LqaIssueFilter;
-        ((System.Collections.Specialized.INotifyCollectionChanged)LqaIssuesView).CollectionChanged += (_, _) => OnPropertyChanged(nameof(LqaVisibleSummary));
+        ((System.Collections.Specialized.INotifyCollectionChanged)LqaIssuesView).CollectionChanged += (_, _) => NotifyVisibleIssuesChanged();
+        LqaIssues.CollectionChanged += (_, _) => RecountLqaStates();
+        ShowRecentFiles((settings.RecentFiles ?? Array.Empty<string>()).Where(path => !string.IsNullOrWhiteSpace(path))
+            .Take(RecentFileCount).Select(path => new RecentFile(path)).ToArray());
 
         StringsTab = new StringsTabViewModel(this);
         CompareTab = new CompareTabViewModel(this);

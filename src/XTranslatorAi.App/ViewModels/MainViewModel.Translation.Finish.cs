@@ -95,7 +95,7 @@ public partial class MainViewModel
         if (errors > 0) parts.Add($"오류 {errors}개");
         if (pending > 0) parts.Add($"남은 행 {pending}개");
         return $"번역을 마쳤습니다. {string.Join(", ", parts)}가 있습니다."
-            + (errors > 0 ? " 상태 필터에서 '오류'를 골라 확인하거나 '번역 시작'으로 다시 번역하세요." : " '번역 시작'을 누르면 이어서 번역합니다.");
+            + (errors > 0 ? " 번역 화면 위에서 '오류'를 눌러 확인하거나 '번역 시작'으로 다시 번역하세요." : " '번역 시작'을 누르면 이어서 번역합니다.");
     }
 
     private bool HasDirtyGlossary()

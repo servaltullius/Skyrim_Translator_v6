@@ -45,8 +45,8 @@ public partial class MainViewModel
 
             _lqaReviewedMarks = new Dictionary<(long StringId, string Code), string>(marks);
             ApplyLqaReviewedMarks(issues);
+            HasFullLqaScan = true;
             LqaIssues.ReplaceAll(issues);
-            _lqaHasFullScan = true;
             LqaIssuesView.Refresh();
             await RecheckLqaRowsChangedDuringScanAsync();
 
@@ -90,8 +90,8 @@ public partial class MainViewModel
     [RelayCommand(CanExecute = nameof(CanClearLqa))]
     private void ClearLqa()
     {
+        HasFullLqaScan = false;
         LqaIssues.Clear();
-        _lqaHasFullScan = false;
         SelectedLqaIssue = null;
         StatusMessage = "품질 검사 결과를 지웠습니다.";
         ClearLqaCommand.NotifyCanExecuteChanged();
@@ -101,7 +101,13 @@ public partial class MainViewModel
 
     // The list holds a whole check of this project (it may be empty): a row checked again adds to it. Without one, a
     // row's results alone would read as the project's.
-    private bool _lqaHasFullScan;
+    private bool _hasFullLqaScan;
+
+    public bool HasFullLqaScan
+    {
+        get => _hasFullLqaScan;
+        private set => SetProperty(ref _hasFullLqaScan, value);
+    }
 
     /// <summary>
     /// Quality-check issues and compare outputs describe rows of the project they came from. Row Ids restart at 1
@@ -112,8 +118,10 @@ public partial class MainViewModel
     private void ClearProjectResults()
     {
         SelectedLqaIssue = null;
+        HasFullLqaScan = false;
         LqaIssues.Clear();
-        _lqaHasFullScan = false;
+        LqaFilterText = "";
+        LqaStateFilter = LqaStates[0];
         LqaIssuesView.Refresh();
         _lqaReviewedMarks = new Dictionary<(long StringId, string Code), string>();
         // The earlier project's TM name index checked the new project's rows until its first full scan.
@@ -125,9 +133,15 @@ public partial class MainViewModel
 
     partial void OnLqaFilterTextChanged(string value) => LqaIssuesView.Refresh();
 
-    partial void OnLqaHideInfoChanged(bool value) => LqaIssuesView.Refresh();
+    partial void OnLqaHideInfoChanged(bool value) => ShowHiddenLqaChoice();
 
-    partial void OnLqaHideReviewedChanged(bool value) => LqaIssuesView.Refresh();
+    partial void OnLqaHideReviewedChanged(bool value) => ShowHiddenLqaChoice();
+
+    private void ShowHiddenLqaChoice()
+    {
+        RecountLqaStates();
+        LqaIssuesView.Refresh();
+    }
 
     /// <summary>
     /// How many results the search and "참고 숨기기" leave. Information-only results can outnumber the warnings
@@ -156,12 +170,13 @@ public partial class MainViewModel
             return true;
         }
 
-        if (LqaHideInfo && string.Equals(issue.Severity, "Info", StringComparison.OrdinalIgnoreCase))
+        // Picking 참고 or 확인함 shows them, hidden among the others or not.
+        if (ReferenceEquals(LqaStateFilter, LqaStates[0]) ? IsHiddenLqaIssue(issue) : !LqaStateFilter.Includes(issue.Tone))
         {
             return false;
         }
 
-        if (LqaHideReviewed && issue.IsReviewed)
+        if (LqaKindFilter != LqaKindAll && issue.CodeDisplay != LqaKindFilter)
         {
             return false;
         }

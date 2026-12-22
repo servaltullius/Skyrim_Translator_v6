@@ -162,6 +162,7 @@ public sealed partial class PluginUiLifecycleTests
     /// </summary>
     [Theory]
     [InlineData("StringsTabView")]
+    [InlineData("EntryEditorView")]
     [InlineData("CompareTabView")]
     [InlineData("LqaTabView")]
     [InlineData("ProjectGlossaryTabView")]
@@ -175,9 +176,9 @@ public sealed partial class PluginUiLifecycleTests
         var xaml = File.ReadAllText(MainWindowSourcePath(Path.Combine("Views", view + ".xaml")));
         var tab = typeof(XTranslatorAi.App.ViewModels.MainViewModel).Assembly.GetType("XTranslatorAi.App.ViewModels.Tabs." + view + "Model", throwOnError: true)!;
 
-        var missing = System.Text.RegularExpressions.Regex.Matches(xaml, @"Command=""\{Binding (?:Path=)?(\w+Command)[,}]")
+        var missing = System.Text.RegularExpressions.Regex.Matches(xaml, @"Command=""\{Binding (?:Path=)?(?:DataContext\.)?((?:\w+\.)?\w+Command)[,}]")
             .Select(match => match.Groups[1].Value)
-            .Where(name => tab.GetProperty(name) == null)
+            .Where(path => path.Split('.').Aggregate((Type?)tab, (type, name) => type?.GetProperty(name)?.PropertyType) == null)
             .ToList();
 
         Assert.Empty(missing);

@@ -1,0 +1,1145 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:sys="clr-namespace:System;assembly=System.Runtime"
+                    xmlns:c="clr-namespace:XTranslatorAi.App.Controls"
+                    xmlns:conv="clr-namespace:XTranslatorAi.App.Converters">
+    <ResourceDictionary.MergedDictionaries>
+        <ResourceDictionary Source="Tokens.xaml" />
+    </ResourceDictionary.MergedDictionaries>
+
+    <conv:EnumDisplayConverter x:Key="XT.EnumDisplay" />
+    <DataTemplate x:Key="XT.EnumDisplayTemplate">
+        <TextBlock Text="{Binding Converter={StaticResource XT.EnumDisplay}}" />
+    </DataTemplate>
+    <BooleanToVisibilityConverter x:Key="XT.VisibleWhen" />
+
+    <!-- Implicit styles do not reach derived windows (MainWindow), so windows opt in by key. -->
+    <Style x:Key="XT.Window" TargetType="{x:Type Window}">
+        <Setter Property="Background" Value="{StaticResource XT.FaceBrush}" />
+        <Setter Property="Foreground" Value="{StaticResource XT.InkBrush}" />
+        <Setter Property="FontFamily" Value="Segoe UI, Malgun Gothic" />
+        <Setter Property="FontSize" Value="13" />
+        <Setter Property="TextOptions.TextFormattingMode" Value="Display" />
+    </Style>
+
+    <!-- The keyboard's place, on every control that is not a text box. -->
+    <Style x:Key="XT.FocusRing">
+        <Setter Property="Control.Template">
+            <Setter.Value>
+                <ControlTemplate>
+                    <Rectangle Margin="-3" Stroke="{StaticResource XT.MossBrush}" StrokeThickness="2" RadiusX="8" RadiusY="8" SnapsToDevicePixels="True" />
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+    <Style x:Key="XT.FocusRingInside">
+        <Setter Property="Control.Template">
+            <Setter.Value>
+                <ControlTemplate>
+                    <Rectangle Margin="2" Stroke="{StaticResource XT.MossBrush}" StrokeThickness="2" RadiusX="4" RadiusY="4" SnapsToDevicePixels="True" />
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <!-- Text -->
+    <Style x:Key="XT.PageTitle" TargetType="{x:Type TextBlock}">
+        <Setter Property="FontSize" Value="18" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+        <Setter Property="Foreground" Value="{StaticResource XT.InkBrush}" />
+    </Style>
+    <Style x:Key="XT.PageLead" TargetType="{x:Type TextBlock}">
+        <Setter Property="Foreground" Value="{StaticResource XT.MuteBrush}" />
+        <Setter Property="TextWrapping" Value="Wrap" />
+        <Setter Property="Margin" Value="0,3,0,0" />
+        <Setter Property="LineHeight" Value="19" />
+        <Setter Property="MaxWidth" Value="760" />
+        <Setter Property="HorizontalAlignment" Value="Left" />
+    </Style>
+    <Style x:Key="XT.SectionTitle" TargetType="{x:Type TextBlock}">
+        <Setter Property="FontSize" Value="14" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+        <Setter Property="Foreground" Value="{StaticResource XT.InkBrush}" />
+    </Style>
+    <Style x:Key="XT.Label" TargetType="{x:Type TextBlock}">
+        <Setter Property="FontSize" Value="12" />
+        <Setter Property="Foreground" Value="{StaticResource XT.MuteBrush}" />
+    </Style>
+    <!-- Under a setting or a field: what it does. -->
+    <Style x:Key="XT.Note" TargetType="{x:Type TextBlock}" BasedOn="{StaticResource XT.Label}">
+        <Setter Property="TextWrapping" Value="Wrap" />
+        <Setter Property="LineHeight" Value="18" />
+    </Style>
+    <!-- A line that is there only when it has something to say. -->
+    <Style x:Key="XT.NoteIfAny" TargetType="{x:Type TextBlock}" BasedOn="{StaticResource XT.Note}">
+        <Style.Triggers>
+            <Trigger Property="Text" Value="">
+                <Setter Property="Visibility" Value="Collapsed" />
+            </Trigger>
+        </Style.Triggers>
+    </Style>
+    <Style x:Key="XT.Icon" TargetType="{x:Type TextBlock}">
+        <Setter Property="FontFamily" Value="{StaticResource XT.IconFont}" />
+        <Setter Property="FontSize" Value="12" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+        <Setter Property="HorizontalAlignment" Value="Center" />
+    </Style>
+
+    <!-- A page under the window's header, apart from the two that work on rows. -->
+    <Style x:Key="XT.PageFrame" TargetType="{x:Type Border}">
+        <Setter Property="BorderBrush" Value="{StaticResource XT.LineBrush}" />
+        <Setter Property="BorderThickness" Value="0,1,0,0" />
+        <Setter Property="Padding" Value="20,14,20,12" />
+    </Style>
+    <!-- A name over its field; these wrap. -->
+    <Style x:Key="XT.Field" TargetType="{x:Type StackPanel}">
+        <Setter Property="Margin" Value="0,0,8,8" />
+    </Style>
+    <Style x:Key="XT.FieldName" TargetType="{x:Type TextBlock}" BasedOn="{StaticResource XT.Label}">
+        <Setter Property="Margin" Value="1,0,0,3" />
+    </Style>
+
+    <!-- Buttons -->
+    <Style x:Key="XT.Button" TargetType="{x:Type ButtonBase}">
+        <Setter Property="Padding" Value="13,0" />
+        <Setter Property="MinHeight" Value="32" />
+        <Setter Property="Background" Value="{StaticResource XT.FaceBrush}" />
+        <Setter Property="BorderBrush" Value="{StaticResource XT.ControlLineBrush}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="Foreground" Value="{StaticResource XT.InkBrush}" />
+        <Setter Property="c:Skin.Hover" Value="{StaticResource XT.HoverBrush}" />
+        <Setter Property="c:Skin.Pressed" Value="{StaticResource XT.PressedBrush}" />
+        <Setter Property="Cursor" Value="Hand" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+        <Setter Property="FocusVisualStyle" Value="{StaticResource XT.FocusRing}" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="{x:Type ButtonBase}">
+                    <Border x:Name="Face" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
+                            BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="6" Padding="{TemplateBinding Padding}">
+                        <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" RecognizesAccessKey="True" />
+                    </Border>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsMouseOver" Value="True">
+                            <Setter TargetName="Face" Property="Background" Value="{Binding Path=(c:Skin.Hover), RelativeSource={RelativeSource TemplatedParent}}" />
+                        </Trigger>
+                        <Trigger Property="IsPressed" Value="True">
+                            <Setter TargetName="Face" Property="Background" Value="{Binding Path=(c:Skin.Pressed), RelativeSource={RelativeSource TemplatedParent}}" />
+                        </Trigger>
+                        <Trigger Property="IsEnabled" Value="False">
+                            <Setter TargetName="Face" Property="Opacity" Value="0.42" />
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+    <Style TargetType="{x:Type Button}" BasedOn="{StaticResource XT.Button}" />
+
+    <!-- The next step. One of these at a time. -->
+    <Style x:Key="XT.PrimaryButton" TargetType="{x:Type ButtonBase}" BasedOn="{StaticResource XT.Button}">
+        <Setter Property="Background" Value="{StaticResource XT.MossBrush}" />
+        <Setter Property="BorderBrush" Value="{StaticResource XT.MossBrush}" />
+        <Setter Property="Foreground" Value="White" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+        <Setter Property="c:Skin.Hover" Value="{StaticResource XT.MossHoverBrush}" />
+        <Setter Property="c:Skin.Pressed" Value="{StaticResource XT.MossPressedBrush}" />
+    </Style>
+
+    <!-- Beside the green "번역 시작": told apart from the others while it is the next step, without a second filled button. -->
+    <Style x:Key="XT.StepButton" TargetType="{x:Type ButtonBase}" BasedOn="{StaticResource XT.Button}">
+        <Style.Triggers>
+            <Trigger Property="c:Skin.IsNext" Value="True">
+                <Setter Property="Background" Value="{StaticResource XT.MossSoftBrush}" />
+                <Setter Property="BorderBrush" Value="{StaticResource XT.MossBrush}" />
+                <Setter Property="Foreground" Value="{StaticResource XT.MossBrush}" />
+                <Setter Property="FontWeight" Value="SemiBold" />
+            </Trigger>
+        </Style.Triggers>
+    </Style>
+
+    <Style x:Key="XT.StopButton" TargetType="{x:Type ButtonBase}" BasedOn="{StaticResource XT.Button}">
+        <Setter Property="Background" Value="{StaticResource XT.RustBrush}" />
+        <Setter Property="BorderBrush" Value="{StaticResource XT.RustBrush}" />
+        <Setter Property="Foreground" Value="White" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+        <Setter Property="c:Skin.Hover" Value="{StaticResource XT.RustHoverBrush}" />
+        <Setter Property="c:Skin.Pressed" Value="{StaticResource XT.RustPressedBrush}" />
+    </Style>
+
+    <!-- Beside others that matter more: no frame until the pointer is on it. -->
+    <Style x:Key="XT.QuietButton" TargetType="{x:Type ButtonBase}" BasedOn="{StaticResource XT.Button}">
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="BorderBrush" Value="Transparent" />
+        <Setter Property="Foreground" Value="{StaticResource XT.MossBrush}" />
+        <Setter Property="Padding" Value="8,0" />
+        <Setter Property="MinHeight" Value="28" />
+        <Setter Property="c:Skin.Hover" Value="{StaticResource XT.MossSoftBrush}" />
+        <Setter Property="c:Skin.Pressed" Value="{StaticResource XT.PressedBrush}" />
+    </Style>
+
+    <Style x:Key="XT.IconButton" TargetType="{x:Type ButtonBase}" BasedOn="{StaticResource XT.Button}">
+        <Setter Property="Width" Value="32" />
+        <Setter Property="Padding" Value="0" />
+        <Setter Property="FontFamily" Value="{StaticResource XT.IconFont}" />
+        <Setter Property="FontSize" Value="12" />
+    </Style>
+
+    <!-- Text boxes -->
+    <Style TargetType="{x:Type TextBox}">
+        <Setter Property="Padding" Value="8,0" />
+        <Setter Property="MinHeight" Value="32" />
+        <Setter Property="Background" Value="{StaticResource XT.FaceBrush}" />
+        <Setter Property="BorderBrush" Value="{StaticResource XT.ControlLineBrush}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="Foreground" Value="{StaticResource XT.InkBrush}" />
+        <Setter Property="CaretBrush" Value="{StaticResource XT.InkBrush}" />
+        <Setter Property="SelectionBrush" Value="{StaticResource XT.MossBrush}" />
+        <Setter Property="VerticalContentAlignment" Value="Center" />
+        <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="{x:Type TextBox}">
+                    <Border x:Name="Face" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
+                            BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="6" SnapsToDevicePixels="True">
+                        <Grid>
+                            <TextBlock x:Name="Placeholder" Text="{Binding Path=(c:Skin.Placeholder), RelativeSource={RelativeSource TemplatedParent}}"
+                                       Margin="{TemplateBinding Padding}" Foreground="{StaticResource XT.FaintBrush}" TextTrimming="CharacterEllipsis"
+                                       VerticalAlignment="{TemplateBinding VerticalContentAlignment}" IsHitTestVisible="False" Visibility="Collapsed" />
+                            <!-- The text's own margin of 2 is taken back, so it stands where the placeholder stood. -->
+                            <ScrollViewer x:Name="PART_ContentHost" Margin="-2,0" Padding="{TemplateBinding Padding}" Focusable="False"
+                                          VerticalAlignment="{TemplateBinding VerticalContentAlignment}" />
+                        </Grid>
+                    </Border>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="Text" Value="">
+                            <Setter TargetName="Placeholder" Property="Visibility" Value="Visible" />
+                        </Trigger>
+                        <Trigger Property="IsMouseOver" Value="True">
+                            <Setter TargetName="Face" Property="BorderBrush" Value="{StaticResource XT.FaintBrush}" />
+                        </Trigger>
+                        <Trigger Property="IsKeyboardFocused" Value="True">
+                            <Setter TargetName="Face" Property="BorderBrush" Value="{StaticResource XT.MossBrush}" />
+                        </Trigger>
+                        <Trigger Property="IsEnabled" Value="False">
+                            <Setter TargetName="Face" Property="Opacity" Value="0.5" />
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <!-- A page of text. -->
+    <Style x:Key="XT.TextArea" TargetType="{x:Type TextBox}" BasedOn="{StaticResource {x:Type TextBox}}">
+        <Setter Property="Padding" Value="12,10" />
+        <Setter Property="TextWrapping" Value="Wrap" />
+        <Setter Property="AcceptsReturn" Value="True" />
+        <Setter Property="VerticalContentAlignment" Value="Stretch" />
+        <Setter Property="VerticalScrollBarVisibility" Value="Auto" />
+        <Setter Property="HorizontalScrollBarVisibility" Value="Disabled" />
+    </Style>
+
+    <!-- Text to read and to copy from, not to change. -->
+    <Style x:Key="XT.ReadingText" TargetType="{x:Type TextBox}" BasedOn="{StaticResource XT.TextArea}">
+        <Setter Property="IsReadOnly" Value="True" />
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="BorderThickness" Value="0" />
+        <Setter Property="Padding" Value="0" />
+        <Setter Property="MinHeight" Value="0" />
+    </Style>
+
+    <Style TargetType="{x:Type PasswordBox}">
+        <Setter Property="Padding" Value="8,0" />
+        <Setter Property="MinHeight" Value="32" />
+        <Setter Property="Background" Value="{StaticResource XT.FaceBrush}" />
+        <Setter Property="BorderBrush" Value="{StaticResource XT.ControlLineBrush}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="Foreground" Value="{StaticResource XT.InkBrush}" />
+        <Setter Property="CaretBrush" Value="{StaticResource XT.InkBrush}" />
+        <Setter Property="SelectionBrush" Value="{StaticResource XT.MossBrush}" />
+        <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="{x:Type PasswordBox}">
+                    <Border x:Name="Face" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
+                            BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="6" SnapsToDevicePixels="True">
+                        <ScrollViewer x:Name="PART_ContentHost" Margin="-2,0" Padding="{TemplateBinding Padding}" Focusable="False" VerticalAlignment="Center" />
+                    </Border>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsMouseOver" Value="True">
+                            <Setter TargetName="Face" Property="BorderBrush" Value="{StaticResource XT.FaintBrush}" />
+                        </Trigger>
+                        <Trigger Property="IsKeyboardFocused" Value="True">
+                            <Setter TargetName="Face" Property="BorderBrush" Value="{StaticResource XT.MossBrush}" />
+                        </Trigger>
+                        <Trigger Property="IsEnabled" Value="False">
+                            <Setter TargetName="Face" Property="Opacity" Value="0.5" />
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <!-- Lists to choose from -->
+    <Style TargetType="{x:Type ComboBoxItem}">
+        <Setter Property="Padding" Value="10,7" />
+        <Setter Property="Foreground" Value="{StaticResource XT.InkBrush}" />
+        <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="{x:Type ComboBoxItem}">
+                    <Border x:Name="Face" Background="Transparent" Padding="{TemplateBinding Padding}" CornerRadius="4">
+                        <ContentPresenter />
+                    </Border>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsSelected" Value="True">
+                            <Setter TargetName="Face" Property="Background" Value="{StaticResource XT.MossSoftBrush}" />
+                            <Setter Property="FontWeight" Value="SemiBold" />
+                        </Trigger>
+                        <Trigger Property="IsHighlighted" Value="True">
+                            <Setter TargetName="Face" Property="Background" Value="{StaticResource XT.PressedBrush}" />
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <Style x:Key="XT.ComboBoxToggle" TargetType="{x:Type ToggleButton}">
+        <Setter Property="Focusable" Value="False" />
+        <Setter Property="IsTabStop" Value="False" />
+        <Setter Property="ClickMode" Value="Press" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="{x:Type ToggleButton}">
+                    <Border Background="Transparent">
+                        <TextBlock Text="&#xE70D;" Style="{StaticResource XT.Icon}" FontSize="10" HorizontalAlignment="Right" Margin="0,1,10,0"
+                                   Foreground="{TemplateBinding Foreground}" />
+                    </Border>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <Style x:Key="XT.ComboBoxText" TargetType="{x:Type TextBox}">
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="BorderThickness" Value="0" />
+        <Setter Property="Foreground" Value="{StaticResource XT.InkBrush}" />
+        <Setter Property="CaretBrush" Value="{StaticResource XT.InkBrush}" />
+        <Setter Property="SelectionBrush" Value="{StaticResource XT.MossBrush}" />
+        <Setter Property="VerticalContentAlignment" Value="Center" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="{x:Type TextBox}">
+                    <ScrollViewer x:Name="PART_ContentHost" Background="{TemplateBinding Background}" Focusable="False" VerticalAlignment="Center" />
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <Style TargetType="{x:Type ComboBox}">
+        <Setter Property="Padding" Value="10,0,28,0" />
+        <Setter Property="MinHeight" Value="32" />
+        <Setter Property="Background" Value="{StaticResource XT.FaceBrush}" />
+        <Setter Property="BorderBrush" Value="{StaticResource XT.ControlLineBrush}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="Foreground" Value="{StaticResource XT.InkBrush}" />
+        <Setter Property="c:Skin.Hover" Value="{StaticResource XT.HoverBrush}" />
+        <Setter Property="VerticalContentAlignment" Value="Center" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+        <Setter Property="ScrollViewer.CanContentScroll" Value="True" />
+        <Setter Property="ScrollViewer.HorizontalScrollBarVisibility" Value="Disabled" />
+        <Setter Property="FocusVisualStyle" Value="{StaticResource XT.FocusRing}" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="{x:Type ComboBox}">
+                    <Grid>
+                        <Border x:Name="Face" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
+                                BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="6" SnapsToDevicePixels="True" />
+                        <ToggleButton Style="{StaticResource XT.ComboBoxToggle}" Foreground="{TemplateBinding Foreground}"
+                                      IsChecked="{Binding IsDropDownOpen, Mode=TwoWay, RelativeSource={RelativeSource TemplatedParent}}" />
+                        <ContentPresenter x:Name="Picked" Margin="{TemplateBinding Padding}" IsHitTestVisible="False"
+                                          Content="{TemplateBinding SelectionBoxItem}" ContentTemplate="{TemplateBinding SelectionBoxItemTemplate}"
+                                          ContentTemplateSelector="{TemplateBinding ItemTemplateSelector}" ContentStringFormat="{TemplateBinding SelectionBoxItemStringFormat}"
+                                          VerticalAlignment="{TemplateBinding VerticalContentAlignment}">
+                            <ContentPresenter.Resources>
+                                <Style TargetType="{x:Type TextBlock}">
+                                    <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+                                </Style>
+                            </ContentPresenter.Resources>
+                        </ContentPresenter>
+                        <TextBox x:Name="PART_EditableTextBox" Style="{StaticResource XT.ComboBoxText}" Margin="8,1,28,1" Visibility="Collapsed"
+                                 IsReadOnly="{TemplateBinding IsReadOnly}" />
+                        <Popup x:Name="PART_Popup" Placement="Bottom" VerticalOffset="4" AllowsTransparency="True" Focusable="False" PopupAnimation="None"
+                               IsOpen="{TemplateBinding IsDropDownOpen}">
+                            <Border Background="{StaticResource XT.FaceBrush}" BorderBrush="{StaticResource XT.ControlLineBrush}" BorderThickness="1"
+                                    CornerRadius="8" Padding="4" SnapsToDevicePixels="True" TextElement.Foreground="{StaticResource XT.InkBrush}"
+                                    MinWidth="{Binding ActualWidth, RelativeSource={RelativeSource TemplatedParent}}" MaxHeight="{TemplateBinding MaxDropDownHeight}">
+                                <ScrollViewer>
+                                    <ItemsPresenter KeyboardNavigation.DirectionalNavigation="Contained" />
+                                </ScrollViewer>
+                            </Border>
+                        </Popup>
+                    </Grid>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsEditable" Value="True">
+                            <Setter Property="IsTabStop" Value="False" />
+                            <Setter TargetName="PART_EditableTextBox" Property="Visibility" Value="Visible" />
+                            <Setter TargetName="Picked" Property="Visibility" Value="Collapsed" />
+                        </Trigger>
+                        <Trigger Property="IsMouseOver" Value="True">
+                            <Setter TargetName="Face" Property="Background" Value="{Binding Path=(c:Skin.Hover), RelativeSource={RelativeSource TemplatedParent}}" />
+                        </Trigger>
+                        <Trigger Property="IsKeyboardFocusWithin" Value="True">
+                            <Setter TargetName="Face" Property="BorderBrush" Value="{StaticResource XT.MossBrush}" />
+                        </Trigger>
+                        <Trigger Property="IsEnabled" Value="False">
+                            <Setter TargetName="Face" Property="Opacity" Value="0.5" />
+                            <Setter TargetName="Picked" Property="Opacity" Value="0.5" />
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <Style TargetType="{x:Type CheckBox}">
+        <Setter Property="Foreground" Value="{StaticResource XT.InkBrush}" />
+        <Setter Property="Background" Value="{StaticResource XT.FaceBrush}" />
+        <Setter Property="BorderBrush" Value="{StaticResource XT.FaintBrush}" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+        <Setter Property="Cursor" Value="Hand" />
+        <Setter Property="FocusVisualStyle" Value="{StaticResource XT.FocusRing}" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="{x:Type CheckBox}">
+                    <Grid x:Name="Root" Background="Transparent">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <Border x:Name="Box" Width="17" Height="17" CornerRadius="4" BorderThickness="1.5" Background="{TemplateBinding Background}"
+                                BorderBrush="{TemplateBinding BorderBrush}" VerticalAlignment="Top" Margin="0,1,0,0">
+                            <Path x:Name="Mark" Data="M 3,7 L 6,10 L 11,4" Stroke="White" StrokeThickness="2" StrokeStartLineCap="Round" StrokeEndLineCap="Round"
+                                  StrokeLineJoin="Round" Visibility="Collapsed" />
+                        </Border>
+                        <ContentPresenter x:Name="Words" Grid.Column="1" Margin="8,0,0,0" VerticalAlignment="Center" RecognizesAccessKey="True" />
+                    </Grid>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="HasContent" Value="False">
+                            <Setter TargetName="Words" Property="Visibility" Value="Collapsed" />
+                        </Trigger>
+                        <Trigger Property="IsMouseOver" Value="True">
+                            <Setter TargetName="Box" Property="BorderBrush" Value="{StaticResource XT.MossBrush}" />
+                        </Trigger>
+                        <Trigger Property="IsChecked" Value="True">
+                            <Setter TargetName="Box" Property="Background" Value="{StaticResource XT.MossBrush}" />
+                            <Setter TargetName="Box" Property="BorderBrush" Value="{StaticResource XT.MossBrush}" />
+                            <Setter TargetName="Mark" Property="Visibility" Value="Visible" />
+                        </Trigger>
+                        <Trigger Property="IsEnabled" Value="False">
+                            <Setter TargetName="Root" Property="Opacity" Value="0.45" />
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <!-- Scroll bars: a thumb on nothing. -->
+    <Style x:Key="XT.ScrollThumb" TargetType="{x:Type Thumb}">
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="{x:Type Thumb}">
+                    <Border Background="Transparent" Padding="3">
+                        <Border x:Name="Bar" CornerRadius="3" Background="#B4C0BB" />
+                    </Border>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsMouseOver" Value="True">
+                            <Setter TargetName="Bar" Property="Background" Value="{StaticResource XT.FaintBrush}" />
+                        </Trigger>
+                        <Trigger Property="IsDragging" Value="True">
+                            <Setter TargetName="Bar" Property="Background" Value="{StaticResource XT.MuteBrush}" />
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+    <Style x:Key="XT.ScrollPage" TargetType="{x:Type RepeatButton}">
+        <Setter Property="Focusable" Value="False" />
+        <Setter Property="IsTabStop" Value="False" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="{x:Type RepeatButton}">
+                    <Border Background="Transparent" />
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+    <Style TargetType="{x:Type ScrollBar}">
+        <Style.Resources>
+            <!-- A track gives its thumb at least half of this: with 67,390 rows it was a few pixels high. -->
+            <sys:Double x:Key="{x:Static SystemParameters.VerticalScrollBarButtonHeightKey}">64</sys:Double>
+            <sys:Double x:Key="{x:Static SystemParameters.HorizontalScrollBarButtonWidthKey}">64</sys:Double>
+        </Style.Resources>
+        <Setter Property="Width" Value="12" />
+        <Setter Property="MinWidth" Value="12" />
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="{x:Type ScrollBar}">
+                    <Border Background="{TemplateBinding Background}">
+                        <Track x:Name="PART_Track" IsDirectionReversed="True" IsEnabled="{TemplateBinding IsMouseOver}">
+                            <Track.DecreaseRepeatButton>
+                                <RepeatButton Command="{x:Static ScrollBar.PageUpCommand}" Style="{StaticResource XT.ScrollPage}" />
+                            </Track.DecreaseRepeatButton>
+                            <Track.IncreaseRepeatButton>
+                                <RepeatButton Command="{x:Static ScrollBar.PageDownCommand}" Style="{StaticResource XT.ScrollPage}" />
+                            </Track.IncreaseRepeatButton>
+                            <Track.Thumb>
+                                <Thumb Style="{StaticResource XT.ScrollThumb}" />
+                            </Track.Thumb>
+                        </Track>
+                    </Border>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+        <Style.Triggers>
+            <Trigger Property="Orientation" Value="Horizontal">
+                <Setter Property="Width" Value="Auto" />
+                <Setter Property="MinWidth" Value="0" />
+                <Setter Property="Height" Value="12" />
+                <Setter Property="Template">
+                    <Setter.Value>
+                        <ControlTemplate TargetType="{x:Type ScrollBar}">
+                            <Border Background="{TemplateBinding Background}">
+                                <Track x:Name="PART_Track" IsEnabled="{TemplateBinding IsMouseOver}">
+                                    <Track.DecreaseRepeatButton>
+                                        <RepeatButton Command="{x:Static ScrollBar.PageLeftCommand}" Style="{StaticResource XT.ScrollPage}" />
+                                    </Track.DecreaseRepeatButton>
+                                    <Track.IncreaseRepeatButton>
+                                        <RepeatButton Command="{x:Static ScrollBar.PageRightCommand}" Style="{StaticResource XT.ScrollPage}" />
+                                    </Track.IncreaseRepeatButton>
+                                    <Track.Thumb>
+                                        <Thumb Style="{StaticResource XT.ScrollThumb}" />
+                                    </Track.Thumb>
+                                </Track>
+                            </Border>
+                        </ControlTemplate>
+                    </Setter.Value>
+                </Setter>
+            </Trigger>
+        </Style.Triggers>
+    </Style>
+
+    <!-- What appears over the window -->
+    <Style TargetType="{x:Type ToolTip}">
+        <Setter Property="Background" Value="{StaticResource XT.RailBrush}" />
+        <Setter Property="Foreground" Value="White" />
+        <Setter Property="Padding" Value="11,8" />
+        <Setter Property="MaxWidth" Value="440" />
+        <Setter Property="FontFamily" Value="Segoe UI, Malgun Gothic" />
+        <Setter Property="FontSize" Value="12" />
+        <Setter Property="HasDropShadow" Value="False" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="{x:Type ToolTip}">
+                    <Border Background="{TemplateBinding Background}" CornerRadius="6" Padding="{TemplateBinding Padding}">
+                        <ContentPresenter>
+                            <ContentPresenter.Resources>
+                                <Style TargetType="{x:Type TextBlock}">
+                                    <Setter Property="TextWrapping" Value="Wrap" />
+                                    <Setter Property="LineHeight" Value="18" />
+                                </Style>
+                            </ContentPresenter.Resources>
+                        </ContentPresenter>
+                    </Border>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <Style TargetType="{x:Type ContextMenu}">
+        <Setter Property="Background" Value="{StaticResource XT.FaceBrush}" />
+        <Setter Property="Foreground" Value="{StaticResource XT.InkBrush}" />
+        <Setter Property="FontFamily" Value="Segoe UI, Malgun Gothic" />
+        <Setter Property="FontSize" Value="13" />
+        <Setter Property="HasDropShadow" Value="False" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="{x:Type ContextMenu}">
+                    <Border Background="{TemplateBinding Background}" BorderBrush="{StaticResource XT.ControlLineBrush}" BorderThickness="1" CornerRadius="8" Padding="4">
+                        <ItemsPresenter KeyboardNavigation.DirectionalNavigation="Cycle" />
+                    </Border>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+    <Style TargetType="{x:Type MenuItem}">
+        <Setter Property="HorizontalContentAlignment" Value="Left" />
+        <Setter Property="VerticalContentAlignment" Value="Center" />
+        <Setter Property="Padding" Value="8,7,14,7" />
+        <Setter Property="Foreground" Value="{StaticResource XT.InkBrush}" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="{x:Type MenuItem}">
+                    <Border x:Name="Face" Background="Transparent" CornerRadius="4" Padding="{TemplateBinding Padding}">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="22" />
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <TextBlock x:Name="Mark" Text="&#xE73E;" Style="{StaticResource XT.Icon}" HorizontalAlignment="Left" Foreground="{StaticResource XT.MossBrush}" Visibility="Hidden" />
+                            <ContentPresenter Grid.Column="1" ContentSource="Header" RecognizesAccessKey="True" />
+                            <TextBlock Grid.Column="2" Text="{TemplateBinding InputGestureText}" Margin="24,0,0,0" Foreground="{StaticResource XT.MuteBrush}" />
+                            <TextBlock x:Name="More" Grid.Column="2" Text="&#xE76C;" Style="{StaticResource XT.Icon}" Margin="24,0,0,0" HorizontalAlignment="Right" Foreground="{StaticResource XT.MuteBrush}" Visibility="Collapsed" />
+                            <Popup x:Name="PART_Popup" IsOpen="{Binding IsSubmenuOpen, RelativeSource={RelativeSource TemplatedParent}}" Placement="Right" HorizontalOffset="16" VerticalOffset="-12"
+                                   AllowsTransparency="True" Focusable="False">
+                                <Border Background="{StaticResource XT.FaceBrush}" BorderBrush="{StaticResource XT.ControlLineBrush}" BorderThickness="1" CornerRadius="8" Padding="4">
+                                    <ItemsPresenter KeyboardNavigation.DirectionalNavigation="Cycle" />
+                                </Border>
+                            </Popup>
+                        </Grid>
+                    </Border>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsChecked" Value="True">
+                            <Setter TargetName="Mark" Property="Visibility" Value="Visible" />
+                        </Trigger>
+                        <Trigger Property="Role" Value="SubmenuHeader">
+                            <Setter TargetName="More" Property="Visibility" Value="Visible" />
+                        </Trigger>
+                        <Trigger Property="IsHighlighted" Value="True">
+                            <Setter TargetName="Face" Property="Background" Value="{StaticResource XT.PressedBrush}" />
+                        </Trigger>
+                        <Trigger Property="IsEnabled" Value="False">
+                            <Setter TargetName="Face" Property="Opacity" Value="0.42" />
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+    <!-- One of the orders in a "정렬" menu (SortMenu). -->
+    <Style x:Key="XT.SortChoice" TargetType="{x:Type MenuItem}" BasedOn="{StaticResource {x:Type MenuItem}}">
+        <Setter Property="Header" Value="{Binding Label}" />
+        <Setter Property="Command" Value="{Binding PickCommand}" />
+        <Setter Property="IsChecked" Value="{Binding IsPicked, Mode=OneWay}" />
+    </Style>
+    <Style x:Key="{x:Static MenuItem.SeparatorStyleKey}" TargetType="{x:Type Separator}">
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="{x:Type Separator}">
+                    <Rectangle Height="1" Margin="8,4" Fill="{StaticResource XT.LineBrush}" />
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <!-- Tables -->
+    <Style TargetType="{x:Type DataGrid}">
+        <Setter Property="Background" Value="{StaticResource XT.FaceBrush}" />
+        <Setter Property="Foreground" Value="{StaticResource XT.InkBrush}" />
+        <Setter Property="BorderBrush" Value="{StaticResource XT.LineBrush}" />
+        <Setter Property="BorderThickness" Value="0,1,0,0" />
+        <Setter Property="RowBackground" Value="{StaticResource XT.FaceBrush}" />
+        <Setter Property="GridLinesVisibility" Value="Horizontal" />
+        <Setter Property="HorizontalGridLinesBrush" Value="{StaticResource XT.SoftLineBrush}" />
+        <Setter Property="HeadersVisibility" Value="Column" />
+        <Setter Property="RowHeaderWidth" Value="0" />
+        <Setter Property="MinRowHeight" Value="34" />
+        <Setter Property="AutoGenerateColumns" Value="False" />
+        <Setter Property="CanUserAddRows" Value="False" />
+        <Setter Property="CanUserResizeRows" Value="False" />
+        <Setter Property="EnableRowVirtualization" Value="True" />
+        <Setter Property="VirtualizingPanel.IsVirtualizing" Value="True" />
+        <Setter Property="VirtualizingPanel.VirtualizationMode" Value="Recycling" />
+    </Style>
+    <Style x:Key="XT.HeaderGripper" TargetType="{x:Type Thumb}">
+        <Setter Property="Width" Value="8" />
+        <Setter Property="Cursor" Value="SizeWE" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="{x:Type Thumb}">
+                    <Border Background="Transparent" />
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+    <Style TargetType="{x:Type DataGridColumnHeader}">
+        <Setter Property="Background" Value="{StaticResource XT.FaceBrush}" />
+        <Setter Property="Foreground" Value="{StaticResource XT.MuteBrush}" />
+        <Setter Property="FontSize" Value="12" />
+        <Setter Property="Padding" Value="10,8" />
+        <Setter Property="HorizontalContentAlignment" Value="Left" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="{x:Type DataGridColumnHeader}">
+                    <Grid>
+                        <Border x:Name="Face" Background="{TemplateBinding Background}" BorderBrush="{StaticResource XT.LineBrush}" BorderThickness="0,0,0,1" Padding="{TemplateBinding Padding}">
+                            <DockPanel LastChildFill="True">
+                                <TextBlock x:Name="Arrow" DockPanel.Dock="Right" Style="{StaticResource XT.Icon}" FontSize="9" Margin="6,0,0,0" Foreground="{StaticResource XT.MossBrush}" Visibility="Collapsed" />
+                                <ContentPresenter HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}" VerticalAlignment="Center" />
+                            </DockPanel>
+                        </Border>
+                        <Thumb x:Name="PART_LeftHeaderGripper" HorizontalAlignment="Left" Style="{StaticResource XT.HeaderGripper}" />
+                        <Thumb x:Name="PART_RightHeaderGripper" HorizontalAlignment="Right" Style="{StaticResource XT.HeaderGripper}" />
+                    </Grid>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsMouseOver" Value="True">
+                            <Setter TargetName="Face" Property="Background" Value="{StaticResource XT.HoverBrush}" />
+                        </Trigger>
+                        <Trigger Property="SortDirection" Value="Ascending">
+                            <Setter TargetName="Arrow" Property="Text" Value="&#xE70E;" />
+                            <Setter TargetName="Arrow" Property="Visibility" Value="Visible" />
+                        </Trigger>
+                        <Trigger Property="SortDirection" Value="Descending">
+                            <Setter TargetName="Arrow" Property="Text" Value="&#xE70D;" />
+                            <Setter TargetName="Arrow" Property="Visibility" Value="Visible" />
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+    <Style TargetType="{x:Type DataGridRow}">
+        <Setter Property="Background" Value="{StaticResource XT.FaceBrush}" />
+        <Setter Property="Foreground" Value="{StaticResource XT.InkBrush}" />
+        <Style.Triggers>
+            <Trigger Property="IsMouseOver" Value="True">
+                <Setter Property="Background" Value="{StaticResource XT.HoverBrush}" />
+            </Trigger>
+            <Trigger Property="IsSelected" Value="True">
+                <Setter Property="Background" Value="{StaticResource XT.MossSoftBrush}" />
+            </Trigger>
+        </Style.Triggers>
+    </Style>
+    <Style TargetType="{x:Type DataGridCell}">
+        <Setter Property="Foreground" Value="{StaticResource XT.InkBrush}" />
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="BorderBrush" Value="Transparent" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="{x:Type DataGridCell}">
+                    <Border Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}"
+                            Padding="9,5" SnapsToDevicePixels="True">
+                        <ContentPresenter VerticalAlignment="Center" />
+                    </Border>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+        <Style.Triggers>
+            <Trigger Property="IsKeyboardFocusWithin" Value="True">
+                <Setter Property="BorderBrush" Value="{StaticResource XT.MossBrush}" />
+            </Trigger>
+        </Style.Triggers>
+    </Style>
+
+    <!-- A tick in a table: read in the first, clicked in the second. -->
+    <Style x:Key="XT.CellTickEditing" TargetType="{x:Type CheckBox}" BasedOn="{StaticResource {x:Type CheckBox}}">
+        <Setter Property="HorizontalAlignment" Value="Left" />
+    </Style>
+    <Style x:Key="XT.CellTick" TargetType="{x:Type CheckBox}" BasedOn="{StaticResource XT.CellTickEditing}">
+        <Setter Property="IsHitTestVisible" Value="False" />
+        <Setter Property="Focusable" Value="False" />
+    </Style>
+
+    <!-- What stands in an empty list (EmptyState). -->
+    <Style x:Key="XT.Empty" TargetType="{x:Type ContentControl}">
+        <Setter Property="Focusable" Value="False" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+        <Setter Property="HorizontalAlignment" Value="Center" />
+        <Setter Property="ContentTemplate">
+            <Setter.Value>
+                <DataTemplate>
+                    <StackPanel MaxWidth="400" Margin="20">
+                        <TextBlock Text="{Binding Title}" FontSize="16" FontWeight="SemiBold" TextWrapping="Wrap" TextAlignment="Center" />
+                        <TextBlock Text="{Binding Detail}" Style="{StaticResource XT.Note}" FontSize="13" LineHeight="20" TextAlignment="Center" Margin="0,6,0,0" />
+                        <Button Content="{Binding ActionText}" Command="{Binding Action}" Style="{StaticResource XT.PrimaryButton}" HorizontalAlignment="Center" Margin="0,14,0,0"
+                                Visibility="{Binding HasAction, Converter={StaticResource XT.VisibleWhen}}" />
+                    </StackPanel>
+                </DataTemplate>
+            </Setter.Value>
+        </Setter>
+        <Style.Triggers>
+            <Trigger Property="Content" Value="{x:Null}">
+                <Setter Property="Visibility" Value="Collapsed" />
+            </Trigger>
+        </Style.Triggers>
+    </Style>
+
+    <!-- Something is going on. -->
+    <Style TargetType="{x:Type ProgressBar}">
+        <Setter Property="Height" Value="3" />
+        <Setter Property="Foreground" Value="{StaticResource XT.MossBrush}" />
+        <Setter Property="Background" Value="{StaticResource XT.MossSoftBrush}" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="{x:Type ProgressBar}">
+                    <Grid SnapsToDevicePixels="True">
+                        <Border x:Name="PART_Track" Background="{TemplateBinding Background}" />
+                        <Border x:Name="PART_Indicator" HorizontalAlignment="Left" Background="{TemplateBinding Foreground}" />
+                        <Rectangle x:Name="Runner" Visibility="Collapsed">
+                            <Rectangle.Fill>
+                                <LinearGradientBrush StartPoint="0,0" EndPoint="1,0">
+                                    <GradientStop Offset="0" Color="#001F6B52" />
+                                    <GradientStop Offset="0.35" Color="#FF1F6B52" />
+                                    <GradientStop Offset="0.5" Color="#001F6B52" />
+                                    <LinearGradientBrush.RelativeTransform>
+                                        <TranslateTransform x:Name="Run" X="0.2" />
+                                    </LinearGradientBrush.RelativeTransform>
+                                </LinearGradientBrush>
+                            </Rectangle.Fill>
+                        </Rectangle>
+                    </Grid>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsIndeterminate" Value="True">
+                            <Setter TargetName="PART_Indicator" Property="Visibility" Value="Collapsed" />
+                            <Setter TargetName="Runner" Property="Visibility" Value="Visible" />
+                        </Trigger>
+                        <!-- Still for those who turned animations off in Windows. -->
+                        <MultiDataTrigger>
+                            <MultiDataTrigger.Conditions>
+                                <Condition Binding="{Binding IsIndeterminate, RelativeSource={RelativeSource Self}}" Value="True" />
+                                <Condition Binding="{Binding IsVisible, RelativeSource={RelativeSource Self}}" Value="True" />
+                                <Condition Binding="{Binding Path=(SystemParameters.ClientAreaAnimation)}" Value="True" />
+                            </MultiDataTrigger.Conditions>
+                            <MultiDataTrigger.EnterActions>
+                                <BeginStoryboard x:Name="Running">
+                                    <Storyboard RepeatBehavior="Forever">
+                                        <DoubleAnimation Storyboard.TargetName="Run" Storyboard.TargetProperty="X" From="-0.5" To="1" Duration="0:0:1.4" />
+                                    </Storyboard>
+                                </BeginStoryboard>
+                            </MultiDataTrigger.EnterActions>
+                            <MultiDataTrigger.ExitActions>
+                                <StopStoryboard BeginStoryboardName="Running" />
+                            </MultiDataTrigger.ExitActions>
+                        </MultiDataTrigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <Style TargetType="{x:Type GridSplitter}">
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="ShowsPreview" Value="False" />
+        <Setter Property="FocusVisualStyle" Value="{StaticResource XT.FocusRingInside}" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="{x:Type GridSplitter}">
+                    <Border Background="{TemplateBinding Background}">
+                        <Rectangle x:Name="Line" Width="1" HorizontalAlignment="Center" Fill="{StaticResource XT.LineBrush}" />
+                    </Border>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsMouseOver" Value="True">
+                            <Setter TargetName="Line" Property="Width" Value="3" />
+                            <Setter TargetName="Line" Property="Fill" Value="{StaticResource XT.MossBrush}" />
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <Style TargetType="{x:Type Expander}">
+        <Setter Property="Foreground" Value="{StaticResource XT.InkBrush}" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="{x:Type Expander}">
+                    <DockPanel>
+                        <ToggleButton DockPanel.Dock="Top" HorizontalContentAlignment="Left" Cursor="Hand" FocusVisualStyle="{StaticResource XT.FocusRing}"
+                                      Content="{TemplateBinding Header}" ContentTemplate="{TemplateBinding HeaderTemplate}"
+                                      IsChecked="{Binding IsExpanded, Mode=TwoWay, RelativeSource={RelativeSource TemplatedParent}}">
+                            <ToggleButton.Template>
+                                <ControlTemplate TargetType="{x:Type ToggleButton}">
+                                    <Border Background="Transparent" Padding="0,8">
+                                        <StackPanel Orientation="Horizontal">
+                                            <TextBlock x:Name="Arrow" Text="&#xE76C;" Style="{StaticResource XT.Icon}" FontSize="11" Width="20" Foreground="{StaticResource XT.MossBrush}" />
+                                            <ContentPresenter VerticalAlignment="Center" />
+                                        </StackPanel>
+                                    </Border>
+                                    <ControlTemplate.Triggers>
+                                        <Trigger Property="IsChecked" Value="True">
+                                            <Setter TargetName="Arrow" Property="Text" Value="&#xE70D;" />
+                                        </Trigger>
+                                    </ControlTemplate.Triggers>
+                                </ControlTemplate>
+                            </ToggleButton.Template>
+                        </ToggleButton>
+                        <ContentPresenter x:Name="Body" Visibility="Collapsed" />
+                    </DockPanel>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsExpanded" Value="True">
+                            <Setter TargetName="Body" Property="Visibility" Value="Visible" />
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <!-- The colour of a state, wherever it is shown. -->
+    <Style x:Key="XT.ToneMark" TargetType="{x:Type Border}">
+        <Setter Property="Background" Value="Transparent" />
+        <Style.Triggers>
+            <DataTrigger Binding="{Binding Tone}" Value="Done">
+                <Setter Property="Background" Value="{StaticResource XT.Tone.Done}" />
+            </DataTrigger>
+            <DataTrigger Binding="{Binding Tone}" Value="Memory">
+                <Setter Property="Background" Value="{StaticResource XT.Tone.Memory}" />
+            </DataTrigger>
+            <DataTrigger Binding="{Binding Tone}" Value="Existing">
+                <Setter Property="Background" Value="{StaticResource XT.Tone.Existing}" />
+            </DataTrigger>
+            <DataTrigger Binding="{Binding Tone}" Value="Edited">
+                <Setter Property="Background" Value="{StaticResource XT.Tone.Edited}" />
+            </DataTrigger>
+            <DataTrigger Binding="{Binding Tone}" Value="Working">
+                <Setter Property="Background" Value="{StaticResource XT.Tone.Working}" />
+            </DataTrigger>
+            <DataTrigger Binding="{Binding Tone}" Value="Waiting">
+                <Setter Property="Background" Value="{StaticResource XT.Tone.Waiting}" />
+            </DataTrigger>
+            <DataTrigger Binding="{Binding Tone}" Value="Error">
+                <Setter Property="Background" Value="{StaticResource XT.Tone.Error}" />
+            </DataTrigger>
+            <DataTrigger Binding="{Binding Tone}" Value="Skipped">
+                <Setter Property="Background" Value="{StaticResource XT.Tone.Skipped}" />
+            </DataTrigger>
+        </Style.Triggers>
+    </Style>
+
+    <!-- The state band: how much of the file is in each state. -->
+    <Style x:Key="XT.Band" TargetType="{x:Type ItemsControl}">
+        <Setter Property="Height" Value="10" />
+        <Setter Property="Focusable" Value="False" />
+        <Setter Property="ItemsPanel">
+            <Setter.Value>
+                <ItemsPanelTemplate>
+                    <c:BandPanel />
+                </ItemsPanelTemplate>
+            </Setter.Value>
+        </Setter>
+        <Setter Property="ItemContainerStyle">
+            <Setter.Value>
+                <Style TargetType="{x:Type ContentPresenter}">
+                    <Setter Property="c:BandPanel.Weight" Value="{Binding Weight}" />
+                    <Setter Property="ToolTip" Value="{Binding Summary}" />
+                </Style>
+            </Setter.Value>
+        </Setter>
+        <Setter Property="ItemTemplate">
+            <Setter.Value>
+                <DataTemplate>
+                    <Border Style="{StaticResource XT.ToneMark}" CornerRadius="2" />
+                </DataTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <!-- The band's legend, which also filters the rows. -->
+    <Style x:Key="XT.Legend" TargetType="{x:Type ListBox}">
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="BorderThickness" Value="0" />
+        <Setter Property="ScrollViewer.HorizontalScrollBarVisibility" Value="Disabled" />
+        <Setter Property="ScrollViewer.VerticalScrollBarVisibility" Value="Disabled" />
+        <Setter Property="ItemsPanel">
+            <Setter.Value>
+                <ItemsPanelTemplate>
+                    <WrapPanel />
+                </ItemsPanelTemplate>
+            </Setter.Value>
+        </Setter>
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="{x:Type ListBox}">
+                    <ItemsPresenter />
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+        <Setter Property="ItemContainerStyle">
+            <Setter.Value>
+                <Style TargetType="{x:Type ListBoxItem}">
+                    <Setter Property="AutomationProperties.Name" Value="{Binding Summary}" />
+                    <Setter Property="FocusVisualStyle" Value="{StaticResource XT.FocusRing}" />
+                    <Setter Property="Cursor" Value="Hand" />
+                    <Setter Property="Margin" Value="0,0,2,0" />
+                    <Setter Property="Template">
+                        <Setter.Value>
+                            <ControlTemplate TargetType="{x:Type ListBoxItem}">
+                                <Border x:Name="Face" Background="Transparent" BorderBrush="Transparent" BorderThickness="1" CornerRadius="6" Padding="9,4">
+                                    <StackPanel Orientation="Horizontal">
+                                        <Border x:Name="Dot" Style="{StaticResource XT.ToneMark}" Width="9" Height="9" CornerRadius="2" Margin="0,1,7,0" VerticalAlignment="Center" />
+                                        <TextBlock x:Name="Words" Text="{Binding Label}" Foreground="{StaticResource XT.MuteBrush}" />
+                                        <TextBlock x:Name="Number" Text="{Binding CountText}" Margin="6,0,0,0" />
+                                    </StackPanel>
+                                </Border>
+                                <ControlTemplate.Triggers>
+                                    <DataTrigger Binding="{Binding Tone}" Value="{x:Null}">
+                                        <Setter TargetName="Dot" Property="Visibility" Value="Collapsed" />
+                                    </DataTrigger>
+                                    <Trigger Property="IsMouseOver" Value="True">
+                                        <Setter TargetName="Face" Property="Background" Value="{StaticResource XT.HoverBrush}" />
+                                    </Trigger>
+                                    <Trigger Property="IsSelected" Value="True">
+                                        <Setter TargetName="Face" Property="Background" Value="{StaticResource XT.MossSoftBrush}" />
+                                        <Setter TargetName="Face" Property="BorderBrush" Value="{StaticResource XT.MossBrush}" />
+                                        <Setter TargetName="Words" Property="Foreground" Value="{StaticResource XT.InkBrush}" />
+                                        <Setter TargetName="Words" Property="FontWeight" Value="SemiBold" />
+                                        <Setter TargetName="Number" Property="FontWeight" Value="SemiBold" />
+                                    </Trigger>
+                                </ControlTemplate.Triggers>
+                            </ControlTemplate>
+                        </Setter.Value>
+                    </Setter>
+                    <Style.Triggers>
+                        <DataTrigger Binding="{Binding IsShown}" Value="False">
+                            <Setter Property="Visibility" Value="Collapsed" />
+                        </DataTrigger>
+                    </Style.Triggers>
+                </Style>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <!-- The lists of rows and of issues; the views bring what is in a row. -->
+    <Style x:Key="XT.RowList" TargetType="{x:Type ListBox}">
+        <Setter Property="Background" Value="{StaticResource XT.FaceBrush}" />
+        <Setter Property="BorderThickness" Value="0" />
+        <Setter Property="SelectionMode" Value="Extended" />
+        <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+        <Setter Property="ScrollViewer.HorizontalScrollBarVisibility" Value="Disabled" />
+        <Setter Property="ScrollViewer.CanContentScroll" Value="True" />
+        <Setter Property="VirtualizingPanel.IsVirtualizing" Value="True" />
+        <Setter Property="VirtualizingPanel.VirtualizationMode" Value="Recycling" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="{x:Type ListBox}">
+                    <Border Background="{TemplateBinding Background}">
+                        <ScrollViewer Focusable="False" CanContentScroll="{TemplateBinding ScrollViewer.CanContentScroll}">
+                            <ItemsPresenter />
+                        </ScrollViewer>
+                    </Border>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+    <Style x:Key="XT.Row" TargetType="{x:Type ListBoxItem}">
+        <Setter Property="FocusVisualStyle" Value="{StaticResource XT.FocusRingInside}" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="{x:Type ListBoxItem}">
+                    <Border x:Name="Face" Background="Transparent" BorderBrush="{StaticResource XT.SoftLineBrush}" BorderThickness="0,0,0,1">
+                        <DockPanel LastChildFill="True">
+                            <Border DockPanel.Dock="Left" Style="{StaticResource XT.ToneMark}" Width="4" Margin="0,3" CornerRadius="0,2,2,0" />
+                            <ContentPresenter Margin="12,6,14,6" />
+                        </DockPanel>
+                    </Border>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsMouseOver" Value="True">
+                            <Setter TargetName="Face" Property="Background" Value="{StaticResource XT.HoverBrush}" />
+                        </Trigger>
+                        <Trigger Property="IsSelected" Value="True">
+                            <Setter TargetName="Face" Property="Background" Value="{StaticResource XT.MossSoftBrush}" />
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <!-- The pages and their names on the rail. The rows are shared with the window's own grid: the header and the status line
+         lie over the page's side of this one (MainWindow.xaml). -->
+    <Style x:Key="XT.Pages" TargetType="{x:Type TabControl}">
+        <Setter Property="Padding" Value="0" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="{x:Type TabControl}">
+                    <Grid KeyboardNavigation.TabNavigation="Local">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="{StaticResource XT.RailWidth}" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto" SharedSizeGroup="Header" />
+                            <RowDefinition Height="*" />
+                            <RowDefinition Height="Auto" SharedSizeGroup="Status" />
+                        </Grid.RowDefinitions>
+                        <Border Grid.RowSpan="3" Background="{StaticResource XT.RailBrush}">
+                            <Grid>
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="*" />
+                                    <RowDefinition Height="Auto" SharedSizeGroup="RailFoot" />
+                                </Grid.RowDefinitions>
+                                <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False">
+                                    <StackPanel x:Name="HeaderPanel" IsItemsHost="True" KeyboardNavigation.TabIndex="1" KeyboardNavigation.TabNavigation="Once"
+                                                KeyboardNavigation.DirectionalNavigation="Cycle" Margin="0,2,0,8" />
+                                </ScrollViewer>
+                            </Grid>
+                        </Border>
+                        <Border Grid.Row="1" Grid.Column="1" KeyboardNavigation.TabIndex="2" KeyboardNavigation.TabNavigation="Local" KeyboardNavigation.DirectionalNavigation="Contained">
+                            <ContentPresenter x:Name="PART_SelectedContentHost" ContentSource="SelectedContent" />
+                        </Border>
+                    </Grid>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+    <!-- What is written in the rail is coloured on its Face: a page inherits from its TabItem, and was white and bold with it. -->
+    <Style x:Key="XT.Page" TargetType="{x:Type TabItem}">
+        <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="{x:Type TabItem}">
+                    <StackPanel>
+                        <TextBlock x:Name="Group" Text="{Binding Path=(c:Skin.Heading), RelativeSource={RelativeSource TemplatedParent}}" FontSize="12"
+                                   Foreground="{StaticResource XT.RailMuteBrush}" Margin="18,15,12,4" IsHitTestVisible="False" />
+                        <Border x:Name="Face" Background="Transparent" Height="32" Cursor="Hand" SnapsToDevicePixels="True" TextElement.Foreground="{StaticResource XT.RailTextBrush}">
+                            <DockPanel LastChildFill="True">
+                                <Rectangle x:Name="Mark" DockPanel.Dock="Left" Width="3" Fill="Transparent" />
+                                <TextBlock x:Name="Number" DockPanel.Dock="Right" Text="{Binding Path=(c:Skin.Badge), RelativeSource={RelativeSource TemplatedParent}}"
+                                           FontSize="12" Margin="6,0,14,0" VerticalAlignment="Center" Foreground="{StaticResource XT.RailMuteBrush}" />
+                                <ContentPresenter ContentSource="Header" Margin="15,0,0,0" VerticalAlignment="Center" RecognizesAccessKey="True" />
+                            </DockPanel>
+                        </Border>
+                    </StackPanel>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="c:Skin.Heading" Value="">
+                            <Setter TargetName="Group" Property="Visibility" Value="Collapsed" />
+                        </Trigger>
+                        <Trigger SourceName="Face" Property="IsMouseOver" Value="True">
+                            <Setter TargetName="Face" Property="Background" Value="{StaticResource XT.RailHoverBrush}" />
+                        </Trigger>
+                        <Trigger Property="IsSelected" Value="True">
+                            <Setter TargetName="Face" Property="Background" Value="{StaticResource XT.RailPickedBrush}" />
+                            <Setter TargetName="Mark" Property="Fill" Value="{StaticResource XT.RailMarkBrush}" />
+                            <Setter TargetName="Number" Property="Foreground" Value="{StaticResource XT.RailTextBrush}" />
+                            <Setter TargetName="Face" Property="TextElement.Foreground" Value="White" />
+                            <Setter TargetName="Face" Property="TextElement.FontWeight" Value="SemiBold" />
+                        </Trigger>
+                        <Trigger Property="IsKeyboardFocused" Value="True">
+                            <Setter TargetName="Mark" Property="Fill" Value="White" />
+                            <Setter TargetName="Face" Property="Background" Value="{StaticResource XT.RailLineBrush}" />
+                        </Trigger>
+                        <Trigger Property="IsEnabled" Value="False">
+                            <Setter Property="Opacity" Value="0.6" />
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <Style x:Key="XT.RailComboBox" TargetType="{x:Type ComboBox}" BasedOn="{StaticResource {x:Type ComboBox}}">
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="BorderBrush" Value="{StaticResource XT.RailLineBrush}" />
+        <Setter Property="Foreground" Value="{StaticResource XT.RailTextBrush}" />
+        <Setter Property="c:Skin.Hover" Value="{StaticResource XT.RailPickedBrush}" />
+    </Style>
+</ResourceDictionary>

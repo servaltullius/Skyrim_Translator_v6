@@ -126,7 +126,7 @@ public partial class MainViewModel
         var referenceNames = _lqaReferenceNames;
         var fresh = await Task.Run(() => LqaScanner.ScanAsync(scanEntries, targetLang, glossary, referenceNames: referenceNames, sourceFixIds: sourceFixIds));
         // The results cleared meanwhile ("지우기"): these rows' results alone would read as the whole project's.
-        if (!ReferenceEquals(db, _projectState.Db) || !_lqaHasFullScan)
+        if (!ReferenceEquals(db, _projectState.Db) || !HasFullLqaScan)
         {
             return;
         }

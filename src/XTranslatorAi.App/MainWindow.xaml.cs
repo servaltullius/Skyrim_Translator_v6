@@ -114,57 +114,6 @@ public partial class MainWindow : Window
         DropOverlay.Visibility = Visibility.Visible;
     }
 
-    /// <summary>Review shortcuts on the strings tab; see MainViewModel.Navigation.</summary>
-    private void OnWindowPreviewKeyDown(object sender, System.Windows.Input.KeyEventArgs e)
-    {
-        if (DataContext is not MainViewModel vm || MainTabs.SelectedIndex != 0)
-        {
-            return;
-        }
-
-        var key = ShortcutKey(e.Key, e.SystemKey, e.ImeProcessedKey);
-        var modifiers = System.Windows.Input.Keyboard.Modifiers;
-        System.Windows.Input.ICommand? command = (key, modifiers) switch
-        {
-            (System.Windows.Input.Key.S, System.Windows.Input.ModifierKeys.Control) => vm.SaveSelectedDestCommand,
-            (System.Windows.Input.Key.Enter, System.Windows.Input.ModifierKeys.Control) => vm.SaveAndNextCommand,
-            (System.Windows.Input.Key.F8, System.Windows.Input.ModifierKeys.None) => vm.NextUnfinishedCommand,
-            (System.Windows.Input.Key.F8, System.Windows.Input.ModifierKeys.Shift) => vm.PreviousUnfinishedCommand,
-            _ => null,
-        };
-
-        if (key == System.Windows.Input.Key.F && modifiers == System.Windows.Input.ModifierKeys.Control)
-        {
-            StringsView.FocusSearch();
-            e.Handled = true;
-            return;
-        }
-
-        if (command != null)
-        {
-            if (command.CanExecute(null))
-            {
-                command.Execute(null);
-            }
-
-            e.Handled = true;
-        }
-    }
-
-    /// <summary>
-    /// The key a shortcut is matched on. While a Korean syllable is still being composed, WPF reports the key as
-    /// ImeProcessed and keeps the pressed key in ImeProcessedKey, so Ctrl+S or Ctrl+Enter typed right after a
-    /// Korean word did nothing.
-    /// </summary>
-    internal static System.Windows.Input.Key ShortcutKey(System.Windows.Input.Key key, System.Windows.Input.Key systemKey,
-        System.Windows.Input.Key imeProcessedKey)
-        => key switch
-        {
-            System.Windows.Input.Key.System => systemKey,
-            System.Windows.Input.Key.ImeProcessed => imeProcessedKey,
-            _ => key,
-        };
-
     protected override void OnClosed(EventArgs e)
     {
         if (_vm != null)
@@ -180,7 +129,27 @@ public partial class MainWindow : Window
         base.OnSourceInitialized(e);
         // Before the first showing: the size of the screen it opens on decides, not the XAML's 1400×900.
         WindowPlacer.Place(this, _placements?.Load());
+        PaintTitleBar();
     }
+
+    /// <summary>The title bar in the rail's colour. Windows 10 has no such setting and a high-contrast theme picks its own.</summary>
+    private void PaintTitleBar()
+    {
+        if (SystemParameters.HighContrast || TryFindResource("XT.RailColor") is not System.Windows.Media.Color rail) return;
+        var handle = new System.Windows.Interop.WindowInteropHelper(this).Handle;
+        var face = rail.R | rail.G << 8 | rail.B << 16;
+        var words = 0xFFFFFF;
+        _ = DwmSetWindowAttribute(handle, DwmCaptionColor, ref face, sizeof(int));
+        _ = DwmSetWindowAttribute(handle, DwmBorderColor, ref face, sizeof(int));
+        _ = DwmSetWindowAttribute(handle, DwmTextColor, ref words, sizeof(int));
+    }
+
+    private const int DwmBorderColor = 34;
+    private const int DwmCaptionColor = 35;
+    private const int DwmTextColor = 36;
+
+    [System.Runtime.InteropServices.DllImport("dwmapi.dll")]
+    private static extern int DwmSetWindowAttribute(System.IntPtr window, int attribute, ref int value, int size);
 
     protected override void OnClosing(CancelEventArgs e)
     {

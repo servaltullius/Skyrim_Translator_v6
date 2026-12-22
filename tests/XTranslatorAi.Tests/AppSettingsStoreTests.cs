@@ -103,6 +103,7 @@ public sealed class AppSettingsStoreTests : IDisposable
             var type = Nullable.GetUnderlyingType(parameter.ParameterType) ?? parameter.ParameterType;
             if (parameter.Name == nameof(AppSettings.ApiKey)) return "round-trip-key";
             if (parameter.Name == nameof(AppSettings.ApiKeys)) return new[] { new SavedApiKey("spare", "spare-key") };
+            if (parameter.Name == nameof(AppSettings.RecentFiles)) return new[] { @"D:\Mods\A.esp", @"D:\Mods\B.xml" };
             if (type == typeof(bool)) return !(bool)current!;
             if (type == typeof(int)) return (int)current! + 1;
             if (type == typeof(string)) return "value-" + parameter.Name;
@@ -114,13 +115,14 @@ public sealed class AppSettingsStoreTests : IDisposable
         new AppSettingsStore(SettingsPath).Save(expected);
         var loaded = new AppSettingsStore(SettingsPath).Load();
 
-        foreach (var property in typeof(AppSettings).GetProperties().Where(p => p.Name is not ("ApiKeys" or "EqualityContract")))
+        foreach (var property in typeof(AppSettings).GetProperties().Where(p => p.Name is not ("ApiKeys" or "RecentFiles" or "EqualityContract")))
         {
             Assert.True(Equals(property.GetValue(expected), property.GetValue(loaded)),
                 $"{property.Name}: saved {property.GetValue(expected)}, loaded {property.GetValue(loaded)}");
         }
 
         Assert.Equal(("spare", "spare-key"), (loaded.ApiKeys!.Single().Name, loaded.ApiKeys!.Single().ApiKey));
+        Assert.Equal(expected.RecentFiles, loaded.RecentFiles);
     }
 
     [Fact]

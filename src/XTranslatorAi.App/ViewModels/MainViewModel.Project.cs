@@ -53,6 +53,7 @@ public partial class MainViewModel
             var retained = await LoadProjectFromXmlAsync(xmlPath, loadCancellation.Token);
 
             IsProjectLoaded = true;
+            RememberOpenedFile(xmlPath);
             StatusMessage = $"{Path.GetFileName(xmlPath)}에서 문자열 {TotalCount}개를 불러왔습니다."
                 + (retained > 0
                     ? $" 이 파일에 없는 행의 번역 {retained}개는 지우지 않고 보관 중이며, 그 행이 든 XML을 다시 열면 복원됩니다."
@@ -268,13 +269,13 @@ public partial class MainViewModel
             var named = string.Join(", ", rows.Take(12).Select(row => "#" + row)) + (rows.Count > 12 ? " …" : "");
             _uiInteractionService.ShowMessage(
                 $"번역문을 비워 둔 직접 수정 행이 {emptied}개 있습니다({named}). ESP에는 빈 번역을 저장할 수 없습니다.{Environment.NewLine}{Environment.NewLine}"
-                + "그 행에 번역을 넣거나, 행을 골라 '선택 행 다시 번역'으로 대기로 돌린 뒤 다시 저장하세요.",
+                + "그 행에 번역을 넣거나, 행을 골라 '다시 번역'으로 대기로 돌린 뒤 다시 저장하세요.",
                 "저장 확인",
                 UiMessageBoxButton.Ok,
                 UiMessageBoxImage.Warning,
                 UiMessageBoxResult.Ok
             );
-            StatusMessage = $"저장하지 않았습니다. 번역문이 빈 행: {named}. 검색 칸에 row:{rows.FirstOrDefault()}를 넣고 상태를 (전체)로 두면 찾을 수 있습니다.";
+            StatusMessage = $"저장하지 않았습니다. 번역문이 빈 행: {named}. 검색 칸에 row:{rows.FirstOrDefault()}를 넣고 상태를 '전체'로 두면 찾을 수 있습니다.";
             return false;
         }
 
@@ -298,7 +299,7 @@ public partial class MainViewModel
         }
 
         var filters = new[] { errors + pending > 0 ? "'오류'·'대기'" : null, emptied > 0 ? "'직접 수정'" : null, held > 0 ? "'건너뜀'" : null };
-        StatusMessage = $"저장하지 않았습니다. 상태 필터에서 {string.Join("·", filters.OfType<string>())} 행을 확인하세요.";
+        StatusMessage = $"저장하지 않았습니다. 번역 화면 위에서 {string.Join("·", filters.OfType<string>())}만 골라 그 행을 확인하세요.";
         return false;
     }
 
@@ -371,7 +372,7 @@ public partial class MainViewModel
             var answer = _uiInteractionService.ShowMessage(
                 $"#{entry.OrderIndex} 행의 번역문을 비웠습니다.{Environment.NewLine}{Environment.NewLine}"
                 + (_projectState.PluginDocument != null
-                    ? $"예: 빈 채로 저장합니다(직접 수정). ESP에는 빈 번역을 저장할 수 없어, '파일 저장' 전에 번역을 넣거나 '선택 행 다시 번역'으로 대기로 돌려야 합니다.{Environment.NewLine}"
+                    ? $"예: 빈 채로 저장합니다(직접 수정). ESP에는 빈 번역을 저장할 수 없어, '파일 저장' 전에 번역을 넣거나 '다시 번역'으로 대기로 돌려야 합니다.{Environment.NewLine}"
                     : $"예: 빈 채로 저장합니다(직접 수정). XML에도 빈 글로 저장됩니다.{Environment.NewLine}")
                 + $"아니요: 대기로 돌립니다. 다음 '번역 시작' 때 번역합니다.{Environment.NewLine}"
                 + "취소: 지금은 저장하지 않습니다. 비운 번역문은 저장 전 상태로 남아, 내보내기·닫기 전에 다시 묻습니다.",

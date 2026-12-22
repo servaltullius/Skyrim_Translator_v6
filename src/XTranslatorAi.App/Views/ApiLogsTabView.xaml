@@ -1,55 +1,58 @@
 <UserControl x:Class="XTranslatorAi.App.Views.ApiLogsTabView"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
-             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
-             mc:Ignorable="d"
-             d:DesignHeight="450"
-             d:DesignWidth="800">
-    <Grid Margin="0,10,0,0">
-        <Grid.RowDefinitions>
-            <RowDefinition Height="Auto" />
-            <RowDefinition Height="*" />
-        </Grid.RowDefinitions>
+             xmlns:c="clr-namespace:XTranslatorAi.App.Controls">
+    <Border Style="{StaticResource XT.PageFrame}">
+        <Grid>
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="*" />
+            </Grid.RowDefinitions>
 
-        <WrapPanel Grid.Row="0" Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,0,10">
-            <CheckBox IsChecked="{Binding EnableApiCallLogging}" Content="기록 켜기" Margin="0,0,16,0" />
-            <Button Content="지우기" Command="{Binding ClearApiCallLogsCommand}" Style="{StaticResource XT.ToolbarButton}" />
-            <TextBlock Text="{Binding ApiCallLogTotalsSummary}" Margin="16,0,0,0" VerticalAlignment="Center"
-                       ToolTip="{Binding ApiCallLogTotalsToolTip}" />
-        </WrapPanel>
+            <StackPanel Margin="0,0,0,12">
+                <TextBlock Text="API 기록" Style="{StaticResource XT.PageTitle}" />
+                <TextBlock Text="Google에 보낸 요청과 쓴 토큰, 비용을 봅니다. 번역이 실패한 까닭도 여기에 남습니다." Style="{StaticResource XT.PageLead}" />
+            </StackPanel>
 
-        <DataGrid Grid.Row="1"
-                  ItemsSource="{Binding ApiCallLogs}"
-                  Style="{StaticResource XT.DataGrid}"
-                  ColumnHeaderStyle="{StaticResource XT.DataGridColumnHeader}"
-                  AutoGenerateColumns="False"
-                  IsReadOnly="True"
-                  CanUserAddRows="False"
-                  AlternationCount="2"
-                  EnableRowVirtualization="True"
-                  EnableColumnVirtualization="True"
-                  VirtualizingPanel.IsVirtualizing="True"
-                  VirtualizingPanel.VirtualizationMode="Recycling"
-                  ScrollViewer.IsDeferredScrollingEnabled="True">
-            <DataGrid.Columns>
-                <DataGridTextColumn Header="시각(UTC)" Binding="{Binding StartedAt}" Width="180" />
-                <DataGridTextColumn Header="ms" Binding="{Binding Duration.TotalMilliseconds, StringFormat={}{0:0}}" Width="80" />
-                <DataGridTextColumn Header="제공자" Binding="{Binding Provider}" Width="90" />
-                <DataGridTextColumn Header="키" Binding="{Binding ApiKeyLabel}" Width="200" />
-                <DataGridTextColumn Header="작업" Binding="{Binding Operation}" Width="140" />
-                <DataGridTextColumn Header="목적" Binding="{Binding Purpose}" Width="140" />
-                <DataGridTextColumn Header="모델" Binding="{Binding ModelName}" Width="200" />
-                <DataGridTextColumn Header="입력 토큰" Binding="{Binding PromptTokens}" Width="80" />
-                <DataGridTextColumn Header="출력+추론" Binding="{Binding CompletionTokens}" Width="90" />
-                <DataGridTextColumn Header="추론" Binding="{Binding ThoughtsTokens}" Width="80" />
-                <DataGridTextColumn Header="캐시" Binding="{Binding CachedContentTokens}" Width="80" />
-                <DataGridTextColumn Header="종료 사유" Binding="{Binding FinishReason}" Width="110" />
-                <DataGridTextColumn Header="비용($)" Binding="{Binding CostUsd, StringFormat={}{0:0.####}}" Width="90" />
-                <DataGridTextColumn Header="HTTP" Binding="{Binding StatusCode}" Width="70" />
-                <DataGridCheckBoxColumn Header="성공" Binding="{Binding Success}" Width="60" />
-                <DataGridTextColumn Header="오류" Binding="{Binding ErrorMessage}" Width="*" />
-            </DataGrid.Columns>
-        </DataGrid>
-    </Grid>
+            <c:Bar Grid.Row="1" Margin="0,0,0,10" LastChildFill="True">
+                <CheckBox DockPanel.Dock="Left" IsChecked="{Binding EnableApiCallLogging}" Content="기록 켜기" />
+                <Button DockPanel.Dock="Right" Content="지우기" Command="{Binding ClearApiCallLogsCommand}" Margin="12,0,0,0" />
+                <TextBlock Text="{Binding ApiCallLogTotalsSummary}" ToolTip="{Binding ApiCallLogTotalsToolTip}" Margin="20,0,0,0" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+            </c:Bar>
+
+            <DataGrid x:Name="Calls" Grid.Row="2" ItemsSource="{Binding ApiCallLogs}" IsReadOnly="True" EnableColumnVirtualization="True" ScrollViewer.IsDeferredScrollingEnabled="True">
+                <DataGrid.Columns>
+                    <DataGridTextColumn Header="시각(UTC)" Binding="{Binding StartedAt}" Width="160" />
+                    <DataGridTextColumn Header="ms" Binding="{Binding Duration.TotalMilliseconds, StringFormat={}{0:0}}" Width="70" />
+                    <DataGridTextColumn Header="제공자" Binding="{Binding Provider}" Width="80" />
+                    <DataGridTextColumn Header="키" Binding="{Binding ApiKeyLabel}" Width="150" />
+                    <DataGridTextColumn Header="작업" Binding="{Binding Operation}" Width="130" />
+                    <DataGridTextColumn Header="목적" Binding="{Binding Purpose}" Width="130" />
+                    <DataGridTextColumn Header="모델" Binding="{Binding ModelName}" Width="180" />
+                    <DataGridTextColumn Header="입력 토큰" Binding="{Binding PromptTokens}" Width="80" />
+                    <DataGridTextColumn Header="출력+추론" Binding="{Binding CompletionTokens}" Width="84" />
+                    <DataGridTextColumn Header="추론" Binding="{Binding ThoughtsTokens}" Width="70" />
+                    <DataGridTextColumn Header="캐시" Binding="{Binding CachedContentTokens}" Width="70" />
+                    <DataGridTextColumn Header="종료 사유" Binding="{Binding FinishReason}" Width="100" />
+                    <DataGridTextColumn Header="비용($)" Binding="{Binding CostUsd, StringFormat={}{0:0.####}}" Width="80" />
+                    <DataGridTextColumn Header="HTTP" Binding="{Binding StatusCode}" Width="64" />
+                    <DataGridCheckBoxColumn Header="성공" Binding="{Binding Success}" Width="54" ElementStyle="{StaticResource XT.CellTick}" />
+                    <DataGridTextColumn Header="오류" Binding="{Binding ErrorMessage}" Width="420" />
+                </DataGrid.Columns>
+            </DataGrid>
+            <TextBlock Grid.Row="2" Text="아직 보낸 요청이 없습니다." HorizontalAlignment="Center" VerticalAlignment="Center">
+                <TextBlock.Style>
+                    <Style TargetType="{x:Type TextBlock}" BasedOn="{StaticResource XT.Note}">
+                        <Setter Property="IsHitTestVisible" Value="False" />
+                        <Style.Triggers>
+                            <DataTrigger Binding="{Binding HasItems, ElementName=Calls}" Value="True">
+                                <Setter Property="Visibility" Value="Collapsed" />
+                            </DataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </TextBlock.Style>
+            </TextBlock>
+        </Grid>
+    </Border>
 </UserControl>

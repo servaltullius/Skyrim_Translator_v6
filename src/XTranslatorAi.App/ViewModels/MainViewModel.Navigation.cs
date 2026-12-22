@@ -15,16 +15,21 @@ public partial class MainViewModel
     [RelayCommand(CanExecute = nameof(CanNavigateEntries))]
     private async Task SaveAndNextAsync()
     {
+        // Looked for before the save, which can take the row out of a filtered list.
         var next = FindEntryInView(SelectedEntry, forward: true, _ => true);
-        if (next == null)
-        {
-            // Last row: nothing to move to, so save in place.
-            await SaveSelectedDestCommand.ExecuteAsync(null);
-            return;
-        }
+        if ((next == null || SelectedEntry is { HasUnsavedDestEdit: true }) && !await SaveOpenRowAsync()) return;
+        if (next != null) SelectedEntry = next;
+    }
 
-        // Leaving a row saves its edit (see KeepSelectedEntryInView and the selection change).
-        SelectedEntry = next;
+    /// <summary>
+    /// Saves the open row before the editor goes on from it. False when the editor stays there: the text was not saved (an
+    /// emptied translation the user keeps, or an error), or another row was opened meanwhile.
+    /// </summary>
+    private async Task<bool> SaveOpenRowAsync()
+    {
+        var open = SelectedEntry;
+        await SaveSelectedDestCommand.ExecuteAsync(null);
+        return open is not { HasUnsavedDestEdit: true } && ReferenceEquals(open, SelectedEntry);
     }
 
     [RelayCommand(CanExecute = nameof(CanNavigateEntries))]
@@ -32,6 +37,15 @@ public partial class MainViewModel
 
     [RelayCommand(CanExecute = nameof(CanNavigateEntries))]
     private void PreviousUnfinished() => SelectUnfinished(forward: false);
+
+    [RelayCommand(CanExecute = nameof(CanStepThroughEntries))]
+    private void NextEntry() => SelectedEntry = FindEntryInView(SelectedEntry, forward: true, _ => true) ?? SelectedEntry;
+
+    [RelayCommand(CanExecute = nameof(CanStepThroughEntries))]
+    private void PreviousEntry() => SelectedEntry = FindEntryInView(SelectedEntry, forward: false, _ => true) ?? SelectedEntry;
+
+    // Reading on is allowed during a run, as clicking a row is.
+    private bool CanStepThroughEntries() => IsProjectLoaded && IsWorkspaceInteractive;
 
     private bool CanNavigateEntries() => IsProjectLoaded && !IsTranslating && IsWorkspaceInteractive;
 

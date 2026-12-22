@@ -10,11 +10,10 @@ public partial class MainViewModel
 {
     private const string GlossaryCategoryAll = "(전체)";
     private const string GlossaryCategoryNone = "(없음)";
-    private const string EntryStatusAll = "(전체)";
-    private const string EntryStatusNeedsReview = "(검토 필요)";
 
     [ObservableProperty]
     [NotifyCanExecuteChangedFor(nameof(SaveSelectedDestCommand))]
+    [NotifyCanExecuteChangedFor(nameof(RetranslateOpenRowCommand))]
     private StringEntryViewModel? _selectedEntry;
 
     [ObservableProperty] private LqaIssueViewModel? _selectedLqaIssue;
@@ -69,7 +68,8 @@ public partial class MainViewModel
     [ObservableProperty] private string _entryFilterText = "";
     [ObservableProperty] private bool _entryFilterTagsOnly;
     [ObservableProperty] private bool _entryFilterTagMismatchOnly;
-    [ObservableProperty] private string _entryFilterStatus = EntryStatusAll;
+    [ObservableProperty] private EntrySort _selectedEntrySort = EntrySort.All[0];
+    [ObservableProperty] private bool _entrySortDescending;
 
     [ObservableProperty] private string _lqaFilterText = "";
     [ObservableProperty] private bool _lqaHideInfo;
@@ -136,6 +136,7 @@ public partial class MainViewModel
     [NotifyCanExecuteChangedFor(nameof(ClearLqaCommand))]
     [NotifyCanExecuteChangedFor(nameof(RetranslateSelectedCommand))]
     [NotifyCanExecuteChangedFor(nameof(RetranslateVisibleCommand))]
+    [NotifyCanExecuteChangedFor(nameof(RetranslateOpenRowCommand))]
     [NotifyCanExecuteChangedFor(nameof(ToggleSourceFixCommand))]
     [NotifyCanExecuteChangedFor(nameof(ImportPreviousTranslationCommand))]
     [NotifyCanExecuteChangedFor(nameof(ClearPreviousTranslationCommand))]
@@ -176,11 +177,13 @@ public partial class MainViewModel
     [NotifyCanExecuteChangedFor(nameof(ClearLqaCommand))]
     [NotifyCanExecuteChangedFor(nameof(RetranslateSelectedCommand))]
     [NotifyCanExecuteChangedFor(nameof(RetranslateVisibleCommand))]
+    [NotifyCanExecuteChangedFor(nameof(RetranslateOpenRowCommand))]
     [NotifyCanExecuteChangedFor(nameof(ToggleSourceFixCommand))]
     [NotifyCanExecuteChangedFor(nameof(ImportPreviousTranslationCommand))]
     [NotifyCanExecuteChangedFor(nameof(ClearPreviousTranslationCommand))]
     [NotifyCanExecuteChangedFor(nameof(ImportPreviousSourceCommand))]
     [NotifyCanExecuteChangedFor(nameof(OpenFileCommand))]
+    [NotifyCanExecuteChangedFor(nameof(OpenRecentFileCommand))]
     [NotifyCanExecuteChangedFor(nameof(RunCompare1Command))]
     [NotifyCanExecuteChangedFor(nameof(RunCompare2Command))]
     [NotifyCanExecuteChangedFor(nameof(RunCompare3Command))]
@@ -196,6 +199,7 @@ public partial class MainViewModel
     [NotifyCanExecuteChangedFor(nameof(StartTranslationCommand))]
     [NotifyCanExecuteChangedFor(nameof(RetranslateSelectedCommand))]
     [NotifyCanExecuteChangedFor(nameof(RetranslateVisibleCommand))]
+    [NotifyCanExecuteChangedFor(nameof(RetranslateOpenRowCommand))]
     private bool _isLqaScanning;
 
     [ObservableProperty]

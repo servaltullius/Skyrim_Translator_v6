@@ -17,17 +17,25 @@ public partial class MainViewModel
         + "|xTranslator XML (*.xml)|*.xml"
         + "|모든 파일 (*.*)|*.*";
 
+    // Counts the files asked for. One still looked for on a slow drive is let go once another is asked for.
+    private long _openRequests;
+
     [RelayCommand(CanExecute = nameof(CanOpenProject))]
     private async Task OpenFileAsync()
     {
         if (!CanOpenProject()) return;
+        _openRequests++;
         var path = _uiInteractionService.ShowOpenFileDialog(new OpenFileDialogRequest(OpenFileFilter, "번역할 파일 열기"));
         if (string.IsNullOrWhiteSpace(path)) return;
         await OpenPathAsync(path);
     }
 
     /// <summary>Opens a plugin as a plugin project; anything else picked under "모든 파일" is read as xTranslator XML.</summary>
-    private Task OpenPathAsync(string path) => IsPluginFile(path) ? OpenPluginPathAsync(path) : OpenXmlPathAsync(path);
+    private Task OpenPathAsync(string path)
+    {
+        _openRequests++;
+        return IsPluginFile(path) ? OpenPluginPathAsync(path) : OpenXmlPathAsync(path);
+    }
 
     private bool CanSaveFile() => CanExportXml() || CanExportPlugin();
 

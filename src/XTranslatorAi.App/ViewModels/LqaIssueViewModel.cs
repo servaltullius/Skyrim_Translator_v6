@@ -3,7 +3,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 
 namespace XTranslatorAi.App.ViewModels;
 
-public sealed partial class LqaIssueViewModel : ObservableObject
+public sealed partial class LqaIssueViewModel : ObservableObject, ICopiedRow
 {
     public long Id { get; }
     public int OrderIndex { get; }
@@ -17,15 +17,27 @@ public sealed partial class LqaIssueViewModel : ObservableObject
     public string SeverityDisplay => LqaIssueLabels.Severity(Severity);
     public string CodeDisplay => LqaIssueLabels.Code(Code);
 
+    /// <summary>The message under the kind's name, which some messages start with themselves ("용어 누락: Vampire => 흡혈귀").</summary>
+    public string Detail => Message.StartsWith(CodeDisplay + ": ", StringComparison.Ordinal) ? Message[(CodeDisplay.Length + 2)..] : Message;
+
     /// <summary>Marked "확인함": looked at and left as it is (MainViewModel.ToggleLqaReviewedAsync).</summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(ReviewedDisplay))]
+    [NotifyPropertyChangedFor(nameof(Tone))]
     private bool _isReviewed;
 
     public string ReviewedDisplay => IsReviewed ? "확인함" : "";
 
+    /// <summary>The colour and the filter it is counted under (StateTones.CreateIssueTallies): one looked at counts there alone.</summary>
+    public StateTone Tone => IsReviewed ? StateTone.Done
+        : string.Equals(Severity, "Error", StringComparison.OrdinalIgnoreCase) ? StateTone.Error
+        : string.Equals(Severity, "Warn", StringComparison.OrdinalIgnoreCase) ? StateTone.Working
+        : StateTone.Edited;
+
     public string SourcePreview { get; }
     public string DestPreview { get; }
+
+    public string CopyText => ICopiedRow.Line(SeverityDisplay, ReviewedDisplay, CodeDisplay, OrderIndex, Edid, Rec, Message, SourcePreview, DestPreview);
 
     public LqaIssueViewModel(
         long id,

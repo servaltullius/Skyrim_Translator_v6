@@ -1,0 +1,53 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+    <!-- Paper and ink: the work lies on white, the controls around it on a cool grey. -->
+    <Color x:Key="XT.FaceColor">#FFFFFF</Color>
+    <SolidColorBrush x:Key="XT.FaceBrush" Color="{StaticResource XT.FaceColor}" />
+    <SolidColorBrush x:Key="XT.GroundBrush" Color="#F3F6F5" />
+    <SolidColorBrush x:Key="XT.InkBrush" Color="#1B2622" />
+    <SolidColorBrush x:Key="XT.MuteBrush" Color="#5A6963" />
+    <SolidColorBrush x:Key="XT.FaintBrush" Color="#75837D" />
+    <SolidColorBrush x:Key="XT.LineBrush" Color="#D8DFDC" />
+    <SolidColorBrush x:Key="XT.SoftLineBrush" Color="#E9EEEC" />
+    <SolidColorBrush x:Key="XT.ControlLineBrush" Color="#BCC7C2" />
+    <SolidColorBrush x:Key="XT.HoverBrush" Color="#EFF3F1" />
+    <SolidColorBrush x:Key="XT.PressedBrush" Color="#E1E8E5" />
+
+    <!-- Moss: what to do next, and what is done. -->
+    <SolidColorBrush x:Key="XT.MossBrush" Color="#1F6B52" />
+    <SolidColorBrush x:Key="XT.MossHoverBrush" Color="#2A7D62" />
+    <SolidColorBrush x:Key="XT.MossPressedBrush" Color="#17523F" />
+    <SolidColorBrush x:Key="XT.MossSoftBrush" Color="#E3EFE9" />
+
+    <SolidColorBrush x:Key="XT.RustBrush" Color="#B63A2D" />
+    <SolidColorBrush x:Key="XT.RustHoverBrush" Color="#C84B3D" />
+    <SolidColorBrush x:Key="XT.RustPressedBrush" Color="#97301F" />
+    <SolidColorBrush x:Key="XT.RustSoftBrush" Color="#FBEDEA" />
+    <SolidColorBrush x:Key="XT.BrassTextBrush" Color="#8A5A0C" />
+    <SolidColorBrush x:Key="XT.BrassSoftBrush" Color="#FBF3E0" />
+
+    <!-- The rail and the title bar (MainWindow.xaml.cs paints the title bar with XT.RailColor). -->
+    <GridLength x:Key="XT.RailWidth">176</GridLength>
+    <Color x:Key="XT.RailColor">#1C2E29</Color>
+    <SolidColorBrush x:Key="XT.RailBrush" Color="{StaticResource XT.RailColor}" />
+    <SolidColorBrush x:Key="XT.RailHoverBrush" Color="#24392F" />
+    <SolidColorBrush x:Key="XT.RailPickedBrush" Color="#2C463D" />
+    <SolidColorBrush x:Key="XT.RailMarkBrush" Color="#7CC4A5" />
+    <SolidColorBrush x:Key="XT.RailTextBrush" Color="#D3DEDA" />
+    <SolidColorBrush x:Key="XT.RailMuteBrush" Color="#93A9A1" />
+    <SolidColorBrush x:Key="XT.RailLineBrush" Color="#41584F" />
+
+    <!-- One colour for each state (StateTone), the same in the band, its legend and the rows. Waiting is pale: the band fills
+         with green as the file is translated. -->
+    <SolidColorBrush x:Key="XT.Tone.Done" Color="#1F6B52" />
+    <SolidColorBrush x:Key="XT.Tone.Memory" Color="#7352A8" />
+    <SolidColorBrush x:Key="XT.Tone.Existing" Color="#7DB39D" />
+    <SolidColorBrush x:Key="XT.Tone.Edited" Color="#2B6AA6" />
+    <SolidColorBrush x:Key="XT.Tone.Working" Color="#C27F12" />
+    <SolidColorBrush x:Key="XT.Tone.Waiting" Color="#DCCB9F" />
+    <SolidColorBrush x:Key="XT.Tone.Error" Color="#B63A2D" />
+    <SolidColorBrush x:Key="XT.Tone.Skipped" Color="#A9B4AF" />
+
+    <FontFamily x:Key="XT.IconFont">Segoe Fluent Icons, Segoe MDL2 Assets</FontFamily>
+</ResourceDictionary>

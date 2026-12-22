@@ -304,7 +304,8 @@ public sealed class AppSettingsStore
             PluginTargetEncoding: persisted.PluginTargetEncoding,
             PluginStringsDirectory: persisted.PluginStringsDirectory,
             UseCustomPrompt: persisted.UseCustomPrompt,
-            CustomPromptText: persisted.CustomPromptText
+            CustomPromptText: persisted.CustomPromptText,
+            RecentFiles: persisted.RecentFiles
         );
     }
 
@@ -379,7 +380,8 @@ public sealed class AppSettingsStore
 
             PluginStringsDirectory: settings.PluginStringsDirectory,
             UseCustomPrompt: settings.UseCustomPrompt,
-            CustomPromptText: string.IsNullOrWhiteSpace(settings.CustomPromptText) ? null : settings.CustomPromptText
+            CustomPromptText: string.IsNullOrWhiteSpace(settings.CustomPromptText) ? null : settings.CustomPromptText,
+            RecentFiles: settings.RecentFiles is { Length: > 0 } ? settings.RecentFiles : null
         );
 
         return _canUseDpapi
@@ -633,7 +635,8 @@ public sealed class AppSettingsStore
         [property: JsonPropertyName("pluginTargetEncoding")] string PluginTargetEncoding = "utf-8",
         [property: JsonPropertyName("pluginStringsDirectory")] string PluginStringsDirectory = "",
         [property: JsonPropertyName("useCustomPrompt")] bool UseCustomPrompt = false,
-        [property: JsonPropertyName("customPromptText")] string? CustomPromptText = null
+        [property: JsonPropertyName("customPromptText")] string? CustomPromptText = null,
+        [property: JsonPropertyName("recentFiles")] string[]? RecentFiles = null
     );
 
     private sealed record PersistedSavedApiKey(
@@ -679,7 +682,8 @@ public sealed record AppSettings(
     [property: JsonPropertyName("pluginTargetEncoding")] string PluginTargetEncoding = "utf-8",
     [property: JsonPropertyName("pluginStringsDirectory")] string PluginStringsDirectory = "",
     [property: JsonPropertyName("useCustomPrompt")] bool UseCustomPrompt = false,
-    [property: JsonPropertyName("customPromptText")] string? CustomPromptText = null
+    [property: JsonPropertyName("customPromptText")] string? CustomPromptText = null,
+    [property: JsonPropertyName("recentFiles")] string[]? RecentFiles = null
 );
 
 public sealed record SavedApiKey(

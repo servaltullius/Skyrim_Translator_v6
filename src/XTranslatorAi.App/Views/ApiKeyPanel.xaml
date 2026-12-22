@@ -1,6 +1,7 @@
 <UserControl x:Class="XTranslatorAi.App.Views.ApiKeyPanel"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
-             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:c="clr-namespace:XTranslatorAi.App.Controls">
     <!-- The one place a Gemini key is asked for (ApiKeyEntryViewModel). It takes no room until a key is needed. -->
     <UserControl.Style>
         <Style TargetType="{x:Type UserControl}">
@@ -16,16 +17,17 @@
         <KeyBinding Key="Escape" Command="{Binding CloseCommand}" />
     </UserControl.InputBindings>
 
-    <Border Background="#FFFBEB" BorderBrush="#F59E0B" BorderThickness="1" CornerRadius="8" Padding="12,10">
+    <Border Background="{StaticResource XT.BrassSoftBrush}" CornerRadius="6" Padding="14,10">
         <StackPanel>
-            <DockPanel LastChildFill="True">
-                <Button DockPanel.Dock="Right" Content="닫기" Command="{Binding CloseCommand}" Style="{StaticResource XT.ToolbarButton}" Margin="12,0,0,0" VerticalAlignment="Top" />
+            <c:Bar LastChildFill="True">
+                <Button DockPanel.Dock="Right" Content="&#xE711;" Command="{Binding CloseCommand}" Style="{StaticResource XT.QuietButton}" FontFamily="{StaticResource XT.IconFont}" FontSize="11"
+                        Margin="12,0,-6,0" VerticalAlignment="Top" ToolTip="닫기(Esc)" AutomationProperties.Name="닫기" />
                 <StackPanel>
                     <TextBlock Text="{Binding Reason}" FontWeight="SemiBold" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
-                    <TextBlock TextWrapping="Wrap" Foreground="{StaticResource XT.TextBrush}" Margin="0,4,0,0"
+                    <TextBlock TextWrapping="Wrap" LineHeight="19" Margin="0,3,0,0"
                                Text="발급 페이지에서 Google 계정으로 로그인해 키를 만들고, 복사해서 아래 칸에 붙여 넣으세요. 키는 이 PC에 암호화해 저장하고 Google에만 보냅니다. 요금과 무료 사용량은 그 Google 계정을 따릅니다." />
                 </StackPanel>
-            </DockPanel>
+            </c:Bar>
 
             <Grid Margin="0,10,0,0">
                 <Grid.ColumnDefinitions>
@@ -34,9 +36,9 @@
                     <ColumnDefinition Width="Auto" />
                     <ColumnDefinition Width="Auto" />
                 </Grid.ColumnDefinitions>
-                <Button Content="키 발급 페이지 열기" Command="{Binding OpenKeyPageCommand}" Style="{StaticResource XT.ToolbarButton}"
+                <Button Content="키 발급 페이지 열기" Command="{Binding OpenKeyPageCommand}"
                         ToolTip="Google AI Studio의 API 키 페이지(aistudio.google.com/apikey)를 브라우저로 엽니다." />
-                <PasswordBox x:Name="KeyBox" Grid.Column="1" Style="{StaticResource XT.ToolbarPasswordBox}" VerticalContentAlignment="Center"
+                <PasswordBox x:Name="KeyBox" Grid.Column="1" Margin="6,0"
                              PasswordChanged="OnPasswordChanged" IsEnabled="{Binding CanType}"
                              AutomationProperties.Name="Gemini API 키" ToolTip="복사한 키를 붙여 넣으세요(Ctrl+V)." >
                     <PasswordBox.InputBindings>
@@ -44,9 +46,9 @@
                     </PasswordBox.InputBindings>
                 </PasswordBox>
                 <Button Grid.Column="2" Content="{Binding ConfirmText}" Command="{Binding ConfirmCommand}" Style="{StaticResource XT.PrimaryButton}" />
-                <Button Grid.Column="3" Content="확인 없이 저장" Command="{Binding SaveUncheckedCommand}">
+                <Button Grid.Column="3" Content="확인 없이 저장" Command="{Binding SaveUncheckedCommand}" Margin="6,0,0,0">
                     <Button.Style>
-                        <Style TargetType="{x:Type Button}" BasedOn="{StaticResource XT.ToolbarButton}">
+                        <Style TargetType="{x:Type Button}" BasedOn="{StaticResource XT.Button}">
                             <Setter Property="Visibility" Value="Collapsed" />
                             <Style.Triggers>
                                 <DataTrigger Binding="{Binding CanSaveUnchecked}" Value="True">
@@ -61,7 +63,7 @@
             <TextBlock Text="{Binding Problem}" TextWrapping="Wrap" Margin="0,8,0,0" AutomationProperties.LiveSetting="Assertive">
                 <TextBlock.Style>
                     <Style TargetType="{x:Type TextBlock}">
-                        <Setter Property="Foreground" Value="{StaticResource XT.DangerPressedBrush}" />
+                        <Setter Property="Foreground" Value="{StaticResource XT.RustPressedBrush}" />
                         <Style.Triggers>
                             <DataTrigger Binding="{Binding Problem}" Value="">
                                 <Setter Property="Visibility" Value="Collapsed" />

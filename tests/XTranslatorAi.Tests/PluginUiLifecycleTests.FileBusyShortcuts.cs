@@ -1,5 +1,6 @@
 using System.ComponentModel;
 using System.Windows.Input;
+using XTranslatorAi.App;
 using XTranslatorAi.App.ViewModels;
 
 namespace XTranslatorAi.Tests;
@@ -95,6 +96,7 @@ public sealed partial class PluginUiLifecycleTests
             vm.PropertyChanged -= OnChanged;
             met.Add(vm.IsWorkspaceInteractive ? "열림" : "잠김");
             if (typed != null && vm.IsWorkspaceInteractive) vm.SelectedEntry!.EditableDestText = typed;
+            Assert.True(MainWindow.TakeShortcut(vm, onIssues: false, Key.F, ModifierKeys.Control, () => met.Add("Ctrl+F")));
             foreach (var (name, command) in Shortcuts(vm))
             {
                 if (!command.CanExecute(null)) continue;
@@ -117,6 +119,9 @@ public sealed partial class PluginUiLifecycleTests
     {
         var vm = fixture.Vm;
         Assert.True(vm.IsWorkspaceInteractive);
+        var searched = false;
+        Assert.True(MainWindow.TakeShortcut(vm, onIssues: false, Key.F, ModifierKeys.Control, () => searched = true));
+        Assert.True(searched);
         vm.SelectedEntry = vm.Entries[^1];
         Assert.All(Shortcuts(vm), shortcut => Assert.True(shortcut.Command.CanExecute(null), shortcut.Name));
         vm.SelectedEntry.EditableDestText = "다시 고침";

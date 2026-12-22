@@ -1,5 +1,6 @@
 using System.ComponentModel;
 using System.Linq;
+using CommunityToolkit.Mvvm.Input;
 
 namespace XTranslatorAi.App.ViewModels;
 
@@ -39,7 +40,7 @@ public partial class MainViewModel
     public string StartTranslationToolTip
         => IsTranslating ? "번역하고 있습니다."
             : !IsProjectLoaded ? "번역할 파일을 먼저 여세요."
-            : HasPromptLintBlockingIssues ? "프롬프트 탭에서 알리는 문제를 먼저 고치세요."
+            : HasPromptLintBlockingIssues ? "프롬프트 화면에서 알리는 문제를 먼저 고치세요."
             : IsLqaScanning ? "품질 검사가 끝난 뒤에 시작할 수 있습니다."
             : _projectOperations.IsRunning ? "진행 중인 작업(모델 비교, 문맥 만들기, 비용 추정 등)이 끝난 뒤에 시작할 수 있습니다."
             : "대기·오류 행을 번역합니다. 번역을 마친 행과 직접 고친 행은 그대로 둡니다.";
@@ -56,6 +57,15 @@ public partial class MainViewModel
             base.OnPropertyChanged(new PropertyChangedEventArgs(nameof(SaveFileToolTip)));
             base.OnPropertyChanged(new PropertyChangedEventArgs(nameof(StartTranslationToolTip)));
             base.OnPropertyChanged(new PropertyChangedEventArgs(nameof(DestEditorToolTip)));
+            foreach (var step in new IRelayCommand[] { SaveAndNextCommand, NextEntryCommand, PreviousEntryCommand, SaveAndNextIssueCommand, NextIssueCommand, PreviousIssueCommand })
+            {
+                step.NotifyCanExecuteChanged();
+            }
+        }
+
+        if (e.PropertyName != null && OverviewSources.Contains(e.PropertyName))
+        {
+            foreach (var name in OverviewProperties) base.OnPropertyChanged(new PropertyChangedEventArgs(name));
         }
     }
 }

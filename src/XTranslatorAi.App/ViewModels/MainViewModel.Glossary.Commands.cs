@@ -150,6 +150,7 @@ public partial class MainViewModel
 
         RebuildGlossaryCategoryFilters();
         GlossaryView.Refresh();
+        QueueTermsRefresh();
     }
 
     [RelayCommand(CanExecute = nameof(CanDeleteGlossaryEntry))]

@@ -8,7 +8,6 @@ namespace XTranslatorAi.App.Views;
 
 public partial class ProjectContextTabView : UserControl
 {
-    private Thickness? _restingThickness;
     private Brush? _restingBrush;
 
     public ProjectContextTabView()
@@ -58,9 +57,7 @@ public partial class ProjectContextTabView : UserControl
 
     private void SetHighlight(bool on)
     {
-        _restingThickness ??= PreviousTranslationDropZone.BorderThickness;
         _restingBrush ??= PreviousTranslationDropZone.BorderBrush;
-        PreviousTranslationDropZone.BorderThickness = on ? new Thickness(2) : _restingThickness.Value;
-        PreviousTranslationDropZone.BorderBrush = on ? (Brush)FindResource("XT.AccentBrush") : _restingBrush;
+        PreviousTranslationDropZone.BorderBrush = on ? (Brush)FindResource("XT.MossBrush") : _restingBrush;
     }
 }

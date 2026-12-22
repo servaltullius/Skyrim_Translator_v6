@@ -27,6 +27,7 @@ public partial class MainViewModel
     {
         KeepSelectedEntryInView(oldValue, newValue);
         FollowSelectedEntryInLqaIssues(newValue);
+        RefreshRowTerms();
 
         // Resolve the DB now: when the project is being replaced, the row no longer belongs to the open
         // project and its edit must not be written into the new project's row with the same Id.

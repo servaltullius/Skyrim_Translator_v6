@@ -1,8 +1,11 @@
 using System;
+using System.Collections.Generic;
 using System.ComponentModel;
+using System.Linq;
 using System.Windows.Data;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using XTranslatorAi.App.Collections;
 
 namespace XTranslatorAi.App.ViewModels.Tabs;
 
@@ -14,7 +17,12 @@ public sealed class LqaTabViewModel : ObservableObject, IDisposable
     {
         _host = host;
         _host.PropertyChanged += HostOnPropertyChanged;
+        Editor = new EntryEditorViewModel(host, new EditorSteps(host.SaveAndNextIssueCommand, host.PreviousIssueCommand, host.NextIssueCommand,
+            "번역문을 저장하고 다음 문제로 갑니다(Ctrl+Enter).", "이전 문제(Shift+F8)", "다음 문제(F8)"));
+        LqaBand = host.LqaStates.Where(state => state.Tone != null).ToList();
     }
+
+    public EntryEditorViewModel Editor { get; }
 
     private void HostOnPropertyChanged(object? sender, PropertyChangedEventArgs e)
     {
@@ -29,6 +37,7 @@ public sealed class LqaTabViewModel : ObservableObject, IDisposable
 
     public IAsyncRelayCommand ScanLqaCommand => _host.ScanLqaCommand;
     public IRelayCommand ClearLqaCommand => _host.ClearLqaCommand;
+    public IRelayCommand ShowAllLqaCommand => _host.ShowAllLqaCommand;
 
     public string LqaFilterText
     {
@@ -49,6 +58,35 @@ public sealed class LqaTabViewModel : ObservableObject, IDisposable
     }
 
     public string LqaVisibleSummary => _host.LqaVisibleSummary;
+    public bool IsLqaFilterOn => _host.IsLqaFilterOn;
+    public string LqaBadge => _host.LqaBadge;
+    public bool HasLqaIssues => _host.HasLqaIssues;
+
+    public SortMenu<LqaIssueViewModel> LqaSort => _host.LqaSort;
+
+    public IReadOnlyList<Tally> LqaStates => _host.LqaStates;
+    public IReadOnlyList<Tally> LqaBand { get; }
+
+    public Tally LqaStateFilter
+    {
+        get => _host.LqaStateFilter;
+        set => _host.LqaStateFilter = value;
+    }
+
+    public ObservableRangeCollection<string> LqaKinds => _host.LqaKinds;
+
+    // Null while the box's list is replaced; the host picks what it shows after that.
+    public string? LqaKindFilter
+    {
+        get => _host.LqaKindFilter;
+        set
+        {
+            if (value != null) _host.LqaKindFilter = value;
+        }
+    }
+
+    public EmptyState? LqaEmpty => _host.LqaEmpty;
+    public bool IsLqaScanning => _host.IsLqaScanning;
 
     public ICollectionView LqaIssuesView => _host.LqaIssuesView;
 
@@ -58,20 +96,7 @@ public sealed class LqaTabViewModel : ObservableObject, IDisposable
         set => _host.SelectedLqaIssue = value;
     }
 
-    public StringEntryViewModel? SelectedEntry
-    {
-        get => _host.SelectedEntry;
-        set => _host.SelectedEntry = value;
-    }
-
-    public IAsyncRelayCommand SaveSelectedDestCommand => _host.SaveSelectedDestCommand;
-
-    public IAsyncRelayCommand<System.Collections.IList?> ToggleSourceFixCommand => _host.ToggleSourceFixCommand;
-
     public IAsyncRelayCommand<System.Collections.IList?> ToggleLqaReviewedCommand => _host.ToggleLqaReviewedCommand;
-
-    // Read-only editor during a run, as in the strings tab.
-    public bool IsTranslating => _host.IsTranslating;
 
     private bool _disposed;
 
@@ -79,6 +104,7 @@ public sealed class LqaTabViewModel : ObservableObject, IDisposable
     {
         if (_disposed) return;
         _disposed = true;
+        Editor.Dispose();
         _host.PropertyChanged -= HostOnPropertyChanged;
     }
 }

@@ -58,7 +58,7 @@ public sealed partial class PluginUiLifecycleTests
             await fixture.Vm.SaveFileCommand.ExecuteAsync(null).WaitAsync(TimeSpan.FromSeconds(10));
 
             Assert.Contains(fixture.Ui.Messages, m => m.Contains("보류한") && m.Contains("1개") && !m.Contains("끝나지 않은"));
-            Assert.Equal("저장하지 않았습니다. 상태 필터에서 '건너뜀' 행을 확인하세요.", fixture.Vm.StatusMessage);
+            Assert.Equal("저장하지 않았습니다. 번역 화면 위에서 '건너뜀'만 골라 그 행을 확인하세요.", fixture.Vm.StatusMessage);
             Assert.False(Directory.Exists(fixture.Ui.SavePath));
         });
 

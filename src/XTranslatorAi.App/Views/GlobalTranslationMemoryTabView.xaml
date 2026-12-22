@@ -1,69 +1,86 @@
 <UserControl x:Class="XTranslatorAi.App.Views.GlobalTranslationMemoryTabView"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
-             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
-             mc:Ignorable="d"
-             d:DesignHeight="450"
-             d:DesignWidth="800">
-    <Grid Margin="0,10,0,0">
-        <Grid.RowDefinitions>
-            <RowDefinition Height="Auto" />
-            <RowDefinition Height="Auto" />
-            <RowDefinition Height="Auto" />
-            <RowDefinition Height="*" />
-        </Grid.RowDefinitions>
+             xmlns:c="clr-namespace:XTranslatorAi.App.Controls">
+    <Border Style="{StaticResource XT.PageFrame}">
+        <Grid>
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="*" />
+            </Grid.RowDefinitions>
 
-        <WrapPanel Grid.Row="0" Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,0,10">
-            <TextBlock Text="원문:" VerticalAlignment="Center" Margin="0,0,6,0" />
-            <TextBox Text="{Binding FranchiseTranslationMemorySourceText, UpdateSourceTrigger=PropertyChanged}" Width="320" Style="{StaticResource XT.ToolbarTextBox}" />
-            <TextBlock Text="번역문:" VerticalAlignment="Center" Margin="12,0,6,0" />
-            <TextBox Text="{Binding FranchiseTranslationMemoryDestText, UpdateSourceTrigger=PropertyChanged}" Width="320" Style="{StaticResource XT.ToolbarTextBox}" />
+            <StackPanel Margin="0,0,0,12">
+                <TextBlock Text="시리즈 TM" Style="{StaticResource XT.PageTitle}" />
+                <TextBlock Text="이미 번역해 둔 문장입니다. 원문이 똑같은 행은 API를 쓰지 않고 이 번역을 그대로 씁니다." Style="{StaticResource XT.PageLead}" />
+            </StackPanel>
 
-            <Button Content="추가" Command="{Binding AddFranchiseTranslationMemoryCommand}" Style="{StaticResource XT.ToolbarButton}" />
-            <Button Content="저장" Command="{Binding SaveFranchiseTranslationMemoryChangesCommand}" Style="{StaticResource XT.ToolbarButton}" />
-            <Button Content="삭제" Command="{Binding DeleteFranchiseTranslationMemoryEntryCommand}" Style="{StaticResource XT.ToolbarButton}" />
-            <Button Content="다시 불러오기" Command="{Binding ReloadFranchiseTranslationMemoryCommand}" Style="{StaticResource XT.ToolbarButton}" />
-            <Button Content="파일 가져오기" Command="{Binding ImportFranchiseTranslationMemoryFromTabCommand}" Style="{StaticResource XT.ToolbarButton}" />
-            <Button Content="파일 내보내기" Command="{Binding ExportFranchiseTranslationMemoryCommand}" Style="{StaticResource XT.ToolbarButton}" />
-        </WrapPanel>
+            <Border Grid.Row="1" Background="{StaticResource XT.GroundBrush}" CornerRadius="6" Padding="12,10,12,10" Margin="0,0,0,10">
+                <StackPanel>
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <StackPanel Margin="0,0,8,0">
+                            <TextBlock Text="원문" Style="{StaticResource XT.FieldName}" />
+                            <TextBox Text="{Binding FranchiseTranslationMemorySourceText, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="원문" />
+                        </StackPanel>
+                        <StackPanel Grid.Column="1" Margin="0,0,8,0">
+                            <TextBlock Text="번역문" Style="{StaticResource XT.FieldName}" />
+                            <TextBox Text="{Binding FranchiseTranslationMemoryDestText, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="번역문" />
+                        </StackPanel>
+                        <Button Grid.Column="2" Content="추가" Command="{Binding AddFranchiseTranslationMemoryCommand}" Style="{StaticResource XT.PrimaryButton}" VerticalAlignment="Bottom" ToolTip="위에 적은 문장을 TM에 넣습니다." />
+                    </Grid>
+                    <DockPanel Margin="0,10,0,0" LastChildFill="True">
+                        <Button Content="게임 번역 사전 만들기" Command="{Binding BuildGameStringDictionaryCommand}"
+                                ToolTip="모드가 원본 게임의 레코드나 문장을 그대로 쓰면 번역 없이 한글패치 번역을 씁니다. 기본 사전이 들어 있고, 다른 수정판 한글패치를 쓰면 그 패치로 사전을 다시 만들어 게임 화면과 맞출 수 있습니다. (API 호출 없음)" />
+                        <TextBlock Text="{Binding GameStringStatus}" Style="{StaticResource XT.Note}" VerticalAlignment="Center" Margin="12,0,0,0" />
+                    </DockPanel>
+                </StackPanel>
+            </Border>
 
-        <WrapPanel Grid.Row="1" Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,0,10">
-            <Button Content="게임 번역 사전 만들기" Command="{Binding BuildGameStringDictionaryCommand}" Style="{StaticResource XT.ToolbarButton}"
-                    ToolTip="모드가 원본 게임의 레코드나 문장을 그대로 쓰면 번역 없이 한글패치 번역을 씁니다. 기본 사전이 들어 있고, 다른 수정판 한글패치를 쓰면 그 패치로 사전을 다시 만들어 게임 화면과 맞출 수 있습니다. (API 호출 없음)" />
-            <TextBlock Text="{Binding GameStringStatus}" VerticalAlignment="Center" Margin="8,0,0,0" Foreground="{StaticResource XT.MutedTextBrush}" />
-        </WrapPanel>
+            <c:Bar Grid.Row="2" Margin="0,0,0,10" LastChildFill="True">
+                <c:MenuButton DockPanel.Dock="Right" Style="{StaticResource XT.Button}" Content="파일" Margin="6,0,0,0" ToolTip="TM을 파일로 주고받습니다.">
+                    <c:MenuButton.ContextMenu>
+                        <ContextMenu>
+                            <MenuItem Header="파일 가져오기" Command="{Binding ImportFranchiseTranslationMemoryFromTabCommand}" />
+                            <MenuItem Header="파일 내보내기" Command="{Binding ExportFranchiseTranslationMemoryCommand}" />
+                        </ContextMenu>
+                    </c:MenuButton.ContextMenu>
+                </c:MenuButton>
+                <Button DockPanel.Dock="Right" Content="다시 불러오기" Command="{Binding ReloadFranchiseTranslationMemoryCommand}" Margin="6,0,0,0" />
+                <Button DockPanel.Dock="Right" Content="삭제" Command="{Binding DeleteFranchiseTranslationMemoryEntryCommand}" Margin="6,0,0,0" ToolTip="표에서 고른 문장을 지웁니다(Delete)." />
+                <Button DockPanel.Dock="Right" Content="저장" Command="{Binding SaveFranchiseTranslationMemoryChangesCommand}" Margin="12,0,0,0" ToolTip="표에서 고친 번역문을 저장합니다." />
+                <TextBox Text="{Binding FranchiseTranslationMemoryFilterText, UpdateSourceTrigger=PropertyChanged}" c:Skin.Placeholder="문장 찾기" AutomationProperties.Name="문장 찾기" />
+            </c:Bar>
 
-        <WrapPanel Grid.Row="2" Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,0,10">
-            <TextBlock Text="검색:" VerticalAlignment="Center" Margin="0,0,6,0" />
-            <TextBox Text="{Binding FranchiseTranslationMemoryFilterText, UpdateSourceTrigger=PropertyChanged}"
-                     Width="260"
-                     Style="{StaticResource XT.ToolbarTextBox}" />
-        </WrapPanel>
-
-        <DataGrid Grid.Row="3"
-                  ItemsSource="{Binding FranchiseTranslationMemoryView}"
-                  SelectedItem="{Binding SelectedFranchiseTranslationMemoryEntry}"
-                  Style="{StaticResource XT.DataGrid}"
-                  ColumnHeaderStyle="{StaticResource XT.DataGridColumnHeader}"
-                  AutoGenerateColumns="False"
-                  IsReadOnly="False"
-                  CanUserAddRows="False"
-                  CanUserDeleteRows="False"
-                  AlternationCount="2"
-                  EnableRowVirtualization="True"
-                  VirtualizingPanel.IsVirtualizing="True"
-                  VirtualizingPanel.VirtualizationMode="Recycling">
-            <DataGrid.InputBindings>
-                <KeyBinding Key="Delete" Command="{Binding DeleteFranchiseTranslationMemoryEntryCommand}" />
-            </DataGrid.InputBindings>
-            <DataGrid.Columns>
-                <DataGridTextColumn Header="ID" Binding="{Binding Id}" IsReadOnly="True" Width="90" />
-                <DataGridTextColumn Header="원문" Binding="{Binding SourceText}" IsReadOnly="True" Width="*" />
-                <DataGridTextColumn Header="번역문" Binding="{Binding DestText, UpdateSourceTrigger=PropertyChanged}" Width="*" />
-                <DataGridTextColumn Header="수정 시각" Binding="{Binding UpdatedAt}" IsReadOnly="True" Width="220" />
-                <DataGridCheckBoxColumn Header="변경됨" Binding="{Binding IsDirty}" IsReadOnly="True" Width="70" />
-            </DataGrid.Columns>
-        </DataGrid>
-    </Grid>
+            <DataGrid x:Name="Sentences" Grid.Row="3" ItemsSource="{Binding FranchiseTranslationMemoryView}" SelectedItem="{Binding SelectedFranchiseTranslationMemoryEntry}" CanUserDeleteRows="False">
+                <DataGrid.InputBindings>
+                    <KeyBinding Key="Delete" Command="{Binding DeleteFranchiseTranslationMemoryEntryCommand}" />
+                </DataGrid.InputBindings>
+                <DataGrid.Columns>
+                    <DataGridTextColumn Header="ID" Binding="{Binding Id}" IsReadOnly="True" Width="74" MinWidth="60" />
+                    <DataGridTextColumn Header="원문" Binding="{Binding SourceText}" IsReadOnly="True" Width="*" MinWidth="140" />
+                    <DataGridTextColumn Header="번역문" Binding="{Binding DestText, UpdateSourceTrigger=PropertyChanged}" Width="*" MinWidth="140" />
+                    <DataGridTextColumn Header="수정 시각" Binding="{Binding UpdatedAt}" IsReadOnly="True" Width="180" MinWidth="150" />
+                    <DataGridCheckBoxColumn Header="변경됨" Binding="{Binding IsDirty}" IsReadOnly="True" Width="64" MinWidth="64" ElementStyle="{StaticResource XT.CellTick}" />
+                </DataGrid.Columns>
+            </DataGrid>
+            <TextBlock Grid.Row="3" Text="보여 줄 문장이 없습니다. 위에서 추가하거나 '파일'에서 가져오세요." HorizontalAlignment="Center" VerticalAlignment="Center" TextAlignment="Center" MaxWidth="380">
+                <TextBlock.Style>
+                    <Style TargetType="{x:Type TextBlock}" BasedOn="{StaticResource XT.Note}">
+                        <Setter Property="IsHitTestVisible" Value="False" />
+                        <Style.Triggers>
+                            <DataTrigger Binding="{Binding HasItems, ElementName=Sentences}" Value="True">
+                                <Setter Property="Visibility" Value="Collapsed" />
+                            </DataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </TextBlock.Style>
+            </TextBlock>
+        </Grid>
+    </Border>
 </UserControl>

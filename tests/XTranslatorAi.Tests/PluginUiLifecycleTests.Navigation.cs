@@ -1,3 +1,4 @@
+using XTranslatorAi.App.Services;
 using XTranslatorAi.Core.Models;
 
 namespace XTranslatorAi.Tests;
@@ -33,6 +34,30 @@ public sealed partial class PluginUiLifecycleTests
             var saved = await fixture.State.Db!.GetStringsAsync(10, 0, CancellationToken.None);
             Assert.Equal("철검", saved[0].DestText);
         });
+
+    [Fact]
+    public Task SaveAndNext_StaysOnARowThatWasNotSaved_AndLeavesOneThatWas()
+        => RunOnSta(async () =>
+        {
+            await using var fixture = new Fixture();
+            var vm = fixture.Vm;
+            var rows = await LoadTranslatedRowsAsync(fixture, ("Iron Sword", "철검"), ("Iron Axe", "철도끼"), ("Iron Bow", "철활"));
+            vm.SelectedEntry = rows[0];
+            rows[0].EditableDestText = "";
+            fixture.Ui.Responses.Enqueue(UiMessageBoxResult.Cancel);
+
+            await vm.SaveAndNextCommand.ExecuteAsync(null);
+            Assert.Same(rows[0], vm.SelectedEntry);
+            Assert.True(rows[0].HasUnsavedDestEdit);
+
+            // The save takes the row out of a list of such rows; the one after it is next all the same.
+            vm.EntryStateFilter = State(vm, "완료");
+            rows[0].EditableDestText = "강철검";
+            await vm.SaveAndNextCommand.ExecuteAsync(null);
+            Assert.Same(rows[1], vm.SelectedEntry);
+            Assert.Equal(new[] { rows[1], rows[2] }, VisibleRows(vm));
+            Assert.Equal("강철검", (await fixture.State.Db!.GetStringsAsync(10, 0, CancellationToken.None))[0].DestText);
+        });
 }
 
 public sealed partial class PluginUiLifecycleTests
@@ -60,7 +85,7 @@ public sealed partial class PluginUiLifecycleTests
             await LoadXmlWorkspaceAsync(fixture, "Iron Sword", "Steel Sword", "Elven Bow");
             var count = new System.Windows.Controls.TextBlock { DataContext = fixture.Vm.StringsTab };
             count.SetBinding(System.Windows.Controls.TextBlock.TextProperty, new System.Windows.Data.Binding("VisibleEntrySummary") { Mode = System.Windows.Data.BindingMode.OneWay });
-            var editor = new System.Windows.Controls.TextBox { DataContext = fixture.Vm.StringsTab };
+            var editor = new System.Windows.Controls.TextBox { DataContext = fixture.Vm.StringsTab.Editor };
             editor.SetBinding(System.Windows.FrameworkElement.ToolTipProperty, new System.Windows.Data.Binding("DestEditorToolTip"));
 
             fixture.Vm.EntryFilterText = "Sword";

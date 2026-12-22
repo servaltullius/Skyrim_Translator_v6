@@ -47,4 +47,7 @@ public interface IUiInteractionService
     bool TryShowFileInFolder(string path);
 
     bool TryOpenWebPage(string url);
+
+    /// <summary>False while another program holds the clipboard.</summary>
+    bool TryCopyText(string text);
 }

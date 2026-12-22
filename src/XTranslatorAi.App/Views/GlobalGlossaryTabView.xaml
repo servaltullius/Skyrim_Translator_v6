@@ -1,122 +1,120 @@
 <UserControl x:Class="XTranslatorAi.App.Views.GlobalGlossaryTabView"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
-             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
-             mc:Ignorable="d"
-             d:DesignHeight="450"
-             d:DesignWidth="800">
-    <Grid Margin="0,10,0,0">
-        <Grid.RowDefinitions>
-            <RowDefinition Height="Auto" />
-            <RowDefinition Height="Auto" />
-            <RowDefinition Height="*" />
-        </Grid.RowDefinitions>
+             xmlns:c="clr-namespace:XTranslatorAi.App.Controls">
+    <Border Style="{StaticResource XT.PageFrame}">
+        <Grid>
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="*" />
+            </Grid.RowDefinitions>
 
-        <WrapPanel Grid.Row="0" Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,0,10">
-            <TextBlock Text="분류:" VerticalAlignment="Center" Margin="0,0,6,0" />
-            <TextBox Text="{Binding GlobalGlossaryCategory}" Width="180" Style="{StaticResource XT.ToolbarTextBox}" Margin="0,0,12,0" />
+            <StackPanel Margin="0,0,0,12">
+                <TextBlock Text="전체 용어집" Style="{StaticResource XT.PageTitle}" />
+                <TextBlock Text="같은 게임의 모든 파일에 쓰는 이름과 용어입니다. 게임은 왼쪽 아래에서 바꿉니다." Style="{StaticResource XT.PageLead}" />
+            </StackPanel>
 
-            <TextBlock Text="원문:" VerticalAlignment="Center" Margin="0,0,6,0" />
-            <TextBox Text="{Binding GlobalGlossarySourceTerm, UpdateSourceTrigger=PropertyChanged}" Width="220" Style="{StaticResource XT.ToolbarTextBox}" />
-            <TextBlock Text="번역어:" VerticalAlignment="Center" Margin="0,0,6,0" />
-            <TextBox Text="{Binding GlobalGlossaryTargetTerm, UpdateSourceTrigger=PropertyChanged}" Width="220" Style="{StaticResource XT.ToolbarTextBox}" />
+            <Border Grid.Row="1" Background="{StaticResource XT.GroundBrush}" CornerRadius="6" Padding="12,10,4,2" Margin="0,0,0,10">
+                <WrapPanel>
+                    <StackPanel Style="{StaticResource XT.Field}">
+                        <TextBlock Text="원문" Style="{StaticResource XT.FieldName}" />
+                        <TextBox Text="{Binding GlobalGlossarySourceTerm, UpdateSourceTrigger=PropertyChanged}" Width="190" AutomationProperties.Name="원문" />
+                    </StackPanel>
+                    <StackPanel Style="{StaticResource XT.Field}">
+                        <TextBlock Text="번역어" Style="{StaticResource XT.FieldName}" />
+                        <TextBox Text="{Binding GlobalGlossaryTargetTerm, UpdateSourceTrigger=PropertyChanged}" Width="190" AutomationProperties.Name="번역어" />
+                    </StackPanel>
+                    <StackPanel Style="{StaticResource XT.Field}">
+                        <TextBlock Text="분류" Style="{StaticResource XT.FieldName}" />
+                        <TextBox Text="{Binding GlobalGlossaryCategory}" Width="120" AutomationProperties.Name="분류" />
+                    </StackPanel>
+                    <StackPanel Style="{StaticResource XT.Field}">
+                        <TextBlock Text="일치 방식" Style="{StaticResource XT.FieldName}" />
+                        <ComboBox ItemsSource="{Binding GlossaryMatchModeValues}" ItemTemplate="{StaticResource XT.EnumDisplayTemplate}" SelectedItem="{Binding GlobalGlossaryMatchMode}" Width="130" AutomationProperties.Name="일치 방식" />
+                    </StackPanel>
+                    <StackPanel Style="{StaticResource XT.Field}">
+                        <TextBlock Text="적용 방식" Style="{StaticResource XT.FieldName}" />
+                        <ComboBox ItemsSource="{Binding GlossaryForceModeValues}" ItemTemplate="{StaticResource XT.EnumDisplayTemplate}" SelectedItem="{Binding GlobalGlossaryForceMode}" Width="130" AutomationProperties.Name="적용 방식" />
+                    </StackPanel>
+                    <StackPanel Style="{StaticResource XT.Field}">
+                        <TextBlock Text="우선순위" Style="{StaticResource XT.FieldName}" />
+                        <TextBox Text="{Binding GlobalGlossaryPriority}" Width="64" TextAlignment="Center" AutomationProperties.Name="우선순위" />
+                    </StackPanel>
+                    <Button Content="추가" Command="{Binding AddGlobalGlossaryCommand}" Style="{StaticResource XT.PrimaryButton}" VerticalAlignment="Bottom" Margin="0,0,8,8" ToolTip="위에 적은 낱말을 용어집에 넣습니다." />
+                </WrapPanel>
+            </Border>
 
-            <TextBlock Text="일치 방식:" VerticalAlignment="Center" Margin="0,0,6,0" />
-            <ComboBox ItemsSource="{Binding GlossaryMatchModeValues}"
-                      ItemTemplate="{StaticResource XT.EnumDisplayTemplate}"
-                      SelectedItem="{Binding GlobalGlossaryMatchMode}"
-                      Width="160"
-                      Margin="0,0,12,0"
-                      Style="{StaticResource XT.ToolbarComboBox}" />
-            <TextBlock Text="적용 방식:" VerticalAlignment="Center" Margin="0,0,6,0" />
-            <ComboBox ItemsSource="{Binding GlossaryForceModeValues}"
-                      ItemTemplate="{StaticResource XT.EnumDisplayTemplate}"
-                      SelectedItem="{Binding GlobalGlossaryForceMode}"
-                      Width="160"
-                      Margin="0,0,12,0"
-                      Style="{StaticResource XT.ToolbarComboBox}" />
-            <TextBlock Text="우선순위:" VerticalAlignment="Center" Margin="0,0,6,0" />
-            <TextBox Text="{Binding GlobalGlossaryPriority}" Width="60" Style="{StaticResource XT.ToolbarTextBox}" TextAlignment="Center" />
+            <c:Bar Grid.Row="2" Margin="0,0,0,10" LastChildFill="True">
+                <c:MenuButton DockPanel.Dock="Right" Style="{StaticResource XT.Button}" Content="파일" Margin="6,0,0,0" ToolTip="용어집을 파일로 주고받습니다.">
+                    <c:MenuButton.ContextMenu>
+                        <ContextMenu>
+                            <MenuItem Header="파일 가져오기" Command="{Binding ImportGlobalGlossaryCommand}" />
+                            <MenuItem Header="파일 내보내기" Command="{Binding ExportGlobalGlossaryCommand}" />
+                            <Separator />
+                            <MenuItem Header="폴더 열기" Command="{Binding OpenGlossaryFolderCommand}" />
+                        </ContextMenu>
+                    </c:MenuButton.ContextMenu>
+                </c:MenuButton>
+                <Button DockPanel.Dock="Right" Content="삭제" Command="{Binding DeleteGlobalGlossaryEntryCommand}" Margin="6,0,0,0" ToolTip="표에서 고른 용어를 지웁니다(Delete)." />
+                <Button DockPanel.Dock="Right" Content="저장" Command="{Binding SaveGlobalGlossaryChangesCommand}" Margin="12,0,0,0" ToolTip="표에서 고친 내용을 저장합니다." />
+                <ComboBox DockPanel.Dock="Right" ItemsSource="{Binding GlobalGlossaryCategoryFilterValues}" SelectedItem="{Binding GlobalGlossaryFilterCategory}" Width="170" Margin="6,0,0,0" ToolTip="한 분류의 용어만 봅니다." AutomationProperties.Name="보여 줄 분류" />
+                <TextBox Text="{Binding GlobalGlossaryFilterText, UpdateSourceTrigger=PropertyChanged}" c:Skin.Placeholder="용어 찾기" AutomationProperties.Name="용어 찾기" />
+            </c:Bar>
 
-            <Button Content="추가" Command="{Binding AddGlobalGlossaryCommand}" Style="{StaticResource XT.ToolbarButton}" />
-            <Button Content="저장" Command="{Binding SaveGlobalGlossaryChangesCommand}" Style="{StaticResource XT.ToolbarButton}" />
-            <Button Content="삭제" Command="{Binding DeleteGlobalGlossaryEntryCommand}" Style="{StaticResource XT.ToolbarButton}" />
-            <Button Content="파일 가져오기" Command="{Binding ImportGlobalGlossaryCommand}" Style="{StaticResource XT.ToolbarButton}" />
-            <Button Content="파일 내보내기" Command="{Binding ExportGlobalGlossaryCommand}" Style="{StaticResource XT.ToolbarButton}" />
-            <Button Content="폴더 열기" Command="{Binding OpenGlossaryFolderCommand}" Style="{StaticResource XT.ToolbarButton}" />
-        </WrapPanel>
-
-        <WrapPanel Grid.Row="1" Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,0,10">
-            <TextBlock Text="필터:" VerticalAlignment="Center" Margin="0,0,6,0" />
-            <ComboBox ItemsSource="{Binding GlobalGlossaryCategoryFilterValues}"
-                      SelectedItem="{Binding GlobalGlossaryFilterCategory}"
-                      Width="220"
-                      Margin="0,0,12,0"
-                      Style="{StaticResource XT.ToolbarComboBox}" />
-            <TextBlock Text="검색:" VerticalAlignment="Center" Margin="0,0,6,0" />
-            <TextBox Text="{Binding GlobalGlossaryFilterText, UpdateSourceTrigger=PropertyChanged}"
-                     Width="260"
-                     Style="{StaticResource XT.ToolbarTextBox}" />
-        </WrapPanel>
-
-        <DataGrid Grid.Row="2"
-                  ItemsSource="{Binding GlobalGlossaryView}"
-                  SelectedItem="{Binding SelectedGlobalGlossaryEntry}"
-                  Style="{StaticResource XT.DataGrid}"
-                  ColumnHeaderStyle="{StaticResource XT.DataGridColumnHeader}"
-                  AutoGenerateColumns="False"
-                  IsReadOnly="False"
-                  CanUserAddRows="False"
-                  CanUserDeleteRows="False"
-                  AlternationCount="2"
-                  EnableRowVirtualization="True"
-                  VirtualizingPanel.IsVirtualizing="True"
-                  VirtualizingPanel.VirtualizationMode="Recycling">
-            <DataGrid.InputBindings>
-                <KeyBinding Key="Delete" Command="{Binding DeleteGlobalGlossaryEntryCommand}" />
-            </DataGrid.InputBindings>
-            <DataGrid.Columns>
-                <DataGridCheckBoxColumn Header="사용" Binding="{Binding Enabled, UpdateSourceTrigger=PropertyChanged}" Width="60" />
-                <DataGridTextColumn Header="분류" Binding="{Binding Category, UpdateSourceTrigger=PropertyChanged}" Width="180" />
-                <DataGridTextColumn Header="원문" Binding="{Binding SourceTerm, UpdateSourceTrigger=PropertyChanged}" Width="*" />
-                <DataGridTextColumn Header="번역어" Binding="{Binding TargetTerm, UpdateSourceTrigger=PropertyChanged}" Width="*" />
-                <DataGridTemplateColumn Header="일치 방식" Width="140">
-                    <DataGridTemplateColumn.CellTemplate>
-                        <DataTemplate>
-                            <TextBlock Text="{Binding MatchMode, Converter={StaticResource XT.EnumDisplay}}" />
-                        </DataTemplate>
-                    </DataGridTemplateColumn.CellTemplate>
-                    <DataGridTemplateColumn.CellEditingTemplate>
-                        <DataTemplate>
-                            <ComboBox ItemsSource="{Binding DataContext.GlossaryMatchModeValues, RelativeSource={RelativeSource AncestorType=DataGrid}}"
-                      ItemTemplate="{StaticResource XT.EnumDisplayTemplate}"
-                                      SelectedItem="{Binding MatchMode, UpdateSourceTrigger=PropertyChanged}"
-                                      Style="{StaticResource XT.ToolbarComboBox}"
-                                      Margin="0" />
-                        </DataTemplate>
-                    </DataGridTemplateColumn.CellEditingTemplate>
-                </DataGridTemplateColumn>
-                <DataGridTemplateColumn Header="적용 방식" Width="140">
-                    <DataGridTemplateColumn.CellTemplate>
-                        <DataTemplate>
-                            <TextBlock Text="{Binding ForceMode, Converter={StaticResource XT.EnumDisplay}}" />
-                        </DataTemplate>
-                    </DataGridTemplateColumn.CellTemplate>
-                    <DataGridTemplateColumn.CellEditingTemplate>
-                        <DataTemplate>
-                            <ComboBox ItemsSource="{Binding DataContext.GlossaryForceModeValues, RelativeSource={RelativeSource AncestorType=DataGrid}}"
-                      ItemTemplate="{StaticResource XT.EnumDisplayTemplate}"
-                                      SelectedItem="{Binding ForceMode, UpdateSourceTrigger=PropertyChanged}"
-                                      Style="{StaticResource XT.ToolbarComboBox}"
-                                      Margin="0" />
-                        </DataTemplate>
-                    </DataGridTemplateColumn.CellEditingTemplate>
-                </DataGridTemplateColumn>
-                <DataGridTextColumn Header="우선순위" Binding="{Binding Priority, UpdateSourceTrigger=PropertyChanged}" Width="90" />
-                <DataGridTextColumn Header="메모" Binding="{Binding Note, UpdateSourceTrigger=PropertyChanged}" Width="260" />
-                <DataGridCheckBoxColumn Header="변경됨" Binding="{Binding IsDirty}" IsReadOnly="True" Width="70" />
-            </DataGrid.Columns>
-        </DataGrid>
-    </Grid>
+            <DataGrid x:Name="Terms" Grid.Row="3" ItemsSource="{Binding GlobalGlossaryView}" SelectedItem="{Binding SelectedGlobalGlossaryEntry}" CanUserDeleteRows="False">
+                <DataGrid.InputBindings>
+                    <KeyBinding Key="Delete" Command="{Binding DeleteGlobalGlossaryEntryCommand}" />
+                </DataGrid.InputBindings>
+                <DataGrid.Columns>
+                    <DataGridCheckBoxColumn Header="사용" Binding="{Binding Enabled, UpdateSourceTrigger=PropertyChanged}" Width="54" MinWidth="54" ElementStyle="{StaticResource XT.CellTick}" EditingElementStyle="{StaticResource XT.CellTickEditing}" />
+                    <DataGridTextColumn Header="원문" Binding="{Binding SourceTerm, UpdateSourceTrigger=PropertyChanged}" Width="*" MinWidth="120" />
+                    <DataGridTextColumn Header="번역어" Binding="{Binding TargetTerm, UpdateSourceTrigger=PropertyChanged}" Width="*" MinWidth="120" />
+                    <DataGridTextColumn Header="분류" Binding="{Binding Category, UpdateSourceTrigger=PropertyChanged}" Width="0.7*" MinWidth="90" />
+                    <DataGridTemplateColumn Header="일치 방식" Width="112" MinWidth="96">
+                        <DataGridTemplateColumn.CellTemplate>
+                            <DataTemplate>
+                                <TextBlock Text="{Binding MatchMode, Converter={StaticResource XT.EnumDisplay}}" />
+                            </DataTemplate>
+                        </DataGridTemplateColumn.CellTemplate>
+                        <DataGridTemplateColumn.CellEditingTemplate>
+                            <DataTemplate>
+                                <ComboBox ItemsSource="{Binding DataContext.GlossaryMatchModeValues, RelativeSource={RelativeSource AncestorType=DataGrid}}" ItemTemplate="{StaticResource XT.EnumDisplayTemplate}"
+                                          SelectedItem="{Binding MatchMode, UpdateSourceTrigger=PropertyChanged}" MinHeight="26" Margin="-6,-2" />
+                            </DataTemplate>
+                        </DataGridTemplateColumn.CellEditingTemplate>
+                    </DataGridTemplateColumn>
+                    <DataGridTemplateColumn Header="적용 방식" Width="112" MinWidth="96">
+                        <DataGridTemplateColumn.CellTemplate>
+                            <DataTemplate>
+                                <TextBlock Text="{Binding ForceMode, Converter={StaticResource XT.EnumDisplay}}" />
+                            </DataTemplate>
+                        </DataGridTemplateColumn.CellTemplate>
+                        <DataGridTemplateColumn.CellEditingTemplate>
+                            <DataTemplate>
+                                <ComboBox ItemsSource="{Binding DataContext.GlossaryForceModeValues, RelativeSource={RelativeSource AncestorType=DataGrid}}" ItemTemplate="{StaticResource XT.EnumDisplayTemplate}"
+                                          SelectedItem="{Binding ForceMode, UpdateSourceTrigger=PropertyChanged}" MinHeight="26" Margin="-6,-2" />
+                            </DataTemplate>
+                        </DataGridTemplateColumn.CellEditingTemplate>
+                    </DataGridTemplateColumn>
+                    <DataGridTextColumn Header="우선순위" Binding="{Binding Priority, UpdateSourceTrigger=PropertyChanged}" Width="74" MinWidth="74" />
+                    <DataGridTextColumn Header="메모" Binding="{Binding Note, UpdateSourceTrigger=PropertyChanged}" Width="0.8*" MinWidth="90" />
+                    <DataGridCheckBoxColumn Header="변경됨" Binding="{Binding IsDirty}" IsReadOnly="True" Width="64" MinWidth="64" ElementStyle="{StaticResource XT.CellTick}" />
+                </DataGrid.Columns>
+            </DataGrid>
+            <TextBlock Grid.Row="3" Text="보여 줄 용어가 없습니다. 위에서 추가하거나 '파일'에서 가져오세요." HorizontalAlignment="Center" VerticalAlignment="Center" TextAlignment="Center" MaxWidth="380">
+                <TextBlock.Style>
+                    <Style TargetType="{x:Type TextBlock}" BasedOn="{StaticResource XT.Note}">
+                        <Setter Property="IsHitTestVisible" Value="False" />
+                        <Style.Triggers>
+                            <DataTrigger Binding="{Binding HasItems, ElementName=Terms}" Value="True">
+                                <Setter Property="Visibility" Value="Collapsed" />
+                            </DataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </TextBlock.Style>
+            </TextBlock>
+        </Grid>
+    </Border>
 </UserControl>

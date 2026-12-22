@@ -27,7 +27,7 @@ public partial class MainViewModel
             AppLog.WriteError(error.Code, operation, ex);
         }
 
-        var suffix = error.DetailsInApiLogs ? " (API 기록 탭 참고)" : "";
+        var suffix = error.DetailsInApiLogs ? " (API 기록 화면 참고)" : "";
         StatusMessage = $"{operation}({error.Code}): {error.Message}{suffix}";
         var endsRun = operation is TranslationOperation or TranslationPreparationOperation;
         // The context made at a run's start: the run goes on, with the next saved key if there is one, and asks itself

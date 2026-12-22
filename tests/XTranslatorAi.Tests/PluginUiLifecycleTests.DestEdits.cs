@@ -198,23 +198,27 @@ public sealed partial class PluginUiLifecycleTests
         {
             await using var fixture = new Fixture();
             var changed = new List<string?>();
-            fixture.Vm.StringsTab.PropertyChanged += (_, e) => changed.Add(e.PropertyName);
-            Assert.False(fixture.Vm.StringsTab.IsTranslating);
+            var editor = fixture.Vm.StringsTab.Editor;
+            editor.PropertyChanged += (_, e) => changed.Add(e.PropertyName);
+            Assert.False(editor.IsTranslating);
 
             // A row the run finishes replaces the editor text, so typing during a run would be lost.
             fixture.Vm.IsTranslating = true;
-            Assert.True(fixture.Vm.StringsTab.IsTranslating);
-            Assert.True(fixture.Vm.LqaTab.IsTranslating);
-            Assert.Contains(nameof(fixture.Vm.StringsTab.IsTranslating), changed);
+            Assert.True(editor.IsTranslating);
+            Assert.True(fixture.Vm.LqaTab.Editor.IsTranslating);
+            Assert.Contains(nameof(editor.IsTranslating), changed);
             fixture.Vm.IsTranslating = false;
 
             XNamespace wpf = "http://schemas.microsoft.com/winfx/2006/xaml/presentation";
+            XElement View(string name) => XDocument.Load(MainWindowSourcePath(Path.Combine("Views", name))).Root!;
+            var box = Assert.Single(View("EntryEditorView.xaml").Descendants(wpf + "TextBox"),
+                element => ((string?)element.Attribute("Text"))?.Contains("SelectedEntry.EditableDestText") == true);
+            Assert.Equal("{Binding IsTranslating}", (string?)box.Attribute("IsReadOnly"));
             foreach (var view in new[] { "StringsTabView.xaml", "LqaTabView.xaml" })
             {
-                var boxes = XDocument.Load(MainWindowSourcePath(Path.Combine("Views", view))).Root!.Descendants(wpf + "TextBox").ToList();
-                var editor = Assert.Single(boxes, box => ((string?)box.Attribute("Text"))?.Contains("SelectedEntry.EditableDestText") == true);
-                Assert.Equal("{Binding IsTranslating}", (string?)editor.Attribute("IsReadOnly"));
-                Assert.DoesNotContain(boxes, box => ((string?)box.Attribute("Text"))?.Contains("SelectedEntry.DestText") == true);
+                // The one place a translation is typed into.
+                Assert.Single(View(view).Descendants(), element => element.Name.LocalName == "EntryEditorView");
+                Assert.DoesNotContain(View(view).Descendants(wpf + "TextBox"), element => ((string?)element.Attribute("Text"))?.Contains("DestText") == true);
             }
         });
 

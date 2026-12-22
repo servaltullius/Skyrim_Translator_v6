@@ -15,7 +15,7 @@ public static class UserFacingErrorClassifier
     public const string InvalidApiKeyCode = "E201";
 
     private const string InvalidApiKeyMessage =
-        "Google이 API 키를 받지 않았습니다(틀렸거나, 만료됐거나, 권한이 없음). 새 키를 넣거나 설정·도구 탭에서 다른 키를 고르세요.";
+        "Google이 API 키를 받지 않았습니다(틀렸거나, 만료됐거나, 권한이 없음). 새 키를 넣거나 설정에서 다른 키를 고르세요.";
 
     public static UserFacingError ClassifyErrorMessage(string? errorMessage)
     {

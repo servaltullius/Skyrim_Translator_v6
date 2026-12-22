@@ -83,7 +83,7 @@ public partial class MainViewModel
             {
                 await RecheckLqaRowsAsync(rows);
             }
-            else if (_lqaHasFullScan)
+            else if (HasFullLqaScan)
             {
                 // An unmarked row has no results in the list, so it is checked whether or not it is listed. Not without a
                 // whole check: in a project never checked (or cleared) its results alone showed as "전체 N건".

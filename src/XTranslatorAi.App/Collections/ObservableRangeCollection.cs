@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Collections.Specialized;
+using System.ComponentModel;
 
 namespace XTranslatorAi.App.Collections;
 
@@ -13,6 +14,9 @@ public sealed class ObservableRangeCollection<T> : ObservableCollection<T>
             Items.Add(item);
         }
 
+        // As the collection itself does for one item: a count bound to the screen stayed at 0.
+        OnPropertyChanged(new PropertyChangedEventArgs(nameof(Count)));
+        OnPropertyChanged(new PropertyChangedEventArgs("Item[]"));
         OnCollectionChanged(new NotifyCollectionChangedEventArgs(NotifyCollectionChangedAction.Reset));
     }
 

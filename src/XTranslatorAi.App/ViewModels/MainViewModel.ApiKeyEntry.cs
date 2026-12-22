@@ -35,7 +35,7 @@ public partial class MainViewModel
 
         var reason = $"{purpose} Gemini API 키가 필요합니다.";
         StatusMessage = reason + " 위쪽 칸에 키를 넣으세요.";
-        if (SavedApiKeys.Count > 0) reason += " 저장해 둔 키를 쓰려면 설정·도구 탭에서 고르세요.";
+        if (SavedApiKeys.Count > 0) reason += " 저장해 둔 키를 쓰려면 설정에서 고르세요.";
         ApiKeyEntry.Ask(reason, confirmText != null && next != null ? new(confirmText, next) : null);
         return false;
     }
@@ -43,7 +43,7 @@ public partial class MainViewModel
     /// <summary>Google refused the key in use (E201): the panel opens with that said, instead of a cut-off status line.</summary>
     private void AskForApiKeyInsteadOfRefused(bool translating)
         => ApiKeyEntry.Ask(
-            $"Google이 지금 쓰는 키({CurrentKeyLabel})를 받지 않았습니다. 새 키를 넣거나, 설정·도구 탭에서 저장해 둔 다른 키를 고르세요.",
+            $"Google이 지금 쓰는 키({CurrentKeyLabel})를 받지 않았습니다. 새 키를 넣거나, 설정에서 저장해 둔 다른 키를 고르세요.",
             translating ? new("확인하고 이어서 번역", StartTranslationCommand) : null);
 
     private void KeepApiKey(string key, IReadOnlyList<GeminiModel>? models)

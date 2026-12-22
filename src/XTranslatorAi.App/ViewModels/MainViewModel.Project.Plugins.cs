@@ -17,7 +17,9 @@ namespace XTranslatorAi.App.ViewModels;
 public partial class MainViewModel
 {
     public IReadOnlyList<string> PluginEncodingChoices { get; } = new[] { "utf-8", "windows-1252", "ks_c_5601-1987" };
-    public IReadOnlyList<string> PluginLanguageChoices { get; } = new[] { "english", "korean", "japanese", "german", "french", "spanish", "italian", "russian", "chinese" };
+    internal static readonly IReadOnlyList<string> PluginLanguages = new[] { "english", "korean", "japanese", "german", "french", "spanish", "italian", "russian", "chinese" };
+
+    public IReadOnlyList<string> PluginLanguageChoices => PluginLanguages;
     public IReadOnlyList<string> PluginGameChoices { get; } = new[] { "Skyrim Special Edition / Anniversary Edition" };
     public string PluginGameSelection { get; set; } = "Skyrim Special Edition / Anniversary Edition";
     [ObservableProperty] private string _pluginSourceLanguage = "english";
@@ -103,6 +105,7 @@ public partial class MainViewModel
             SourceLang = loaded.SourceLanguage;
             TargetLang = loaded.TargetLanguage;
             IsProjectLoaded = true;
+            RememberOpenedFile(path);
             if (previousDb != null) await previousDb.DisposeAsync();
             // The GUI itself may have held the earlier DB open during load; retry retirement now that it is closed.
             if (loaded.EarlierProjectLeftAt is { } leftAt
@@ -171,7 +174,7 @@ public partial class MainViewModel
         StatusMessage = classified is { } error
             ? $"플러그인 저장({code}): {error.Message} 관련 행: {named} (검색 칸에 row:{rows[0]})"
             : $"플러그인 저장({code}): {named} 행의 번역이 원문의 태그·토큰과 맞지 않아 저장하지 않았습니다. "
-              + $"검색 칸에 row:{rows[0]}를 넣고 상태를 (전체)로 두어 행을 찾아 고친 뒤 다시 저장하세요.";
+              + $"검색 칸에 row:{rows[0]}를 넣고 상태를 '전체'로 두어 행을 찾아 고친 뒤 다시 저장하세요.";
         return true;
     }
 
