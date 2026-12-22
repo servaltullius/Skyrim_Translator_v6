@@ -158,6 +158,25 @@ public sealed class ReplaceableExeTests : IDisposable
         Assert.Equal(0, missing);
     }
 
+    // A drive such as exFAT gives a file no second name, and NTFS none past 1,024. Without one the swap took two moves, and a
+    // server ended between them left no translator: there the file stays where it is, and the update asks for the app closed.
+    [Fact]
+    public void WhereTheSwapCannotBeOneStep_NothingIsMoved_AndTheLogSaysToCloseTheApp()
+    {
+        var links = Directory.CreateDirectory(Path.Combine(_root, "links")).FullName;
+        for (var i = 0; CreateHardLink(Path.Combine(links, $"{i}"), _exe, IntPtr.Zero); i++) Assert.True(i < 2000);
+        var original = File.ReadAllBytes(_exe);
+        Start();
+
+        var exe = Free();
+
+        Assert.Contains("먼저 끄세요", Assert.Single(_log));
+        Assert.Empty(Kept);
+        Assert.Equal(original, File.ReadAllBytes(_exe));
+        Assert.ThrowsAny<Exception>(() => File.OpenWrite(_exe).Dispose());
+        Assert.False(exe.WasReplaced);
+    }
+
     // Ended after its file got the second name and before the copy took the first one.
     [Fact]
     public void AStartCutShortBetweenItsSteps_IsTakenUpByTheNextOne()

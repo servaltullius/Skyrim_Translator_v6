@@ -16,7 +16,8 @@ namespace XTranslatorAi.App.Services.AgentMode;
 /// A running program's file can have another name, though. So the server gives its own file a second name in
 /// agent-kit\work\.running and puts an identical copy in the place of the first: the server goes on from the file there,
 /// and the one in the folder is in use by nobody. The file there is that copy for the next server, so only the first
-/// start of a version copies anything.
+/// start of a version copies anything. The swap is one step, or it is not done: where the drive or Windows has no such
+/// step, an update asks for the subscription app to be closed, as before.
 /// </summary>
 internal sealed class ReplaceableExe
 {
@@ -88,15 +89,24 @@ internal sealed class ReplaceableExe
                 return;
             }
 
-            if (spare == null)
-            {
-                spare = NewPath(folder);
-                CopyWhole(exe, spare);
-            }
-
+            // Before the copy: a drive that gives a file no second name (exFAT) needs none.
             var aside = NewPath(folder);
-            // The link of a step given up may still be there, under the name the first try took.
-            if (!TrySwapAtOnce(exe, aside, spare)) SwapInTwoMoves(exe, NewPath(folder), spare);
+            if (!CreateHardLink(aside, exe, IntPtr.Zero)) throw new IOException(NoSwapAtOnce);
+            try
+            {
+                if (spare == null)
+                {
+                    spare = NewPath(folder);
+                    CopyWhole(exe, spare);
+                }
+
+                SwapAtOnce(exe, spare);
+            }
+            catch
+            {
+                TryDelete(aside);
+                throw;
+            }
         }
         finally
         {
@@ -106,27 +116,27 @@ internal sealed class ReplaceableExe
 
     /// <summary>
     /// The copy takes the name in one step, so a server ended in between (an app closed, the power gone) never leaves
-    /// the folder without a translator. False where the drive (exFAT) or an earlier Windows has no such step.
+    /// the folder without a translator. An earlier Windows has no such step, and two moves in its place would.
     /// </summary>
-    private static bool TrySwapAtOnce(string exe, string aside, string spare)
+    private static void SwapAtOnce(string exe, string spare)
     {
-        if (!CreateHardLink(aside, exe, IntPtr.Zero)) return false;
         for (var attempt = 1; ; attempt++)
         {
             var error = TakeName(spare, exe);
-            if (error == 0) return true;
-            var unknown = error is ErrorInvalidFunction or ErrorNotSupported or ErrorInvalidParameter;
-            if (!unknown && attempt < 20)
+            if (error == 0) return;
+            if (error is ErrorInvalidFunction or ErrorNotSupported or ErrorInvalidParameter)
             {
-                // A virus scanner has it open for itself for a moment.
-                Thread.Sleep(50);
-                continue;
+                TryDelete(spare);
+                throw new IOException(NoSwapAtOnce);
             }
 
-            TryDelete(aside);
-            return unknown ? false : throw new Win32Exception(error);
+            if (attempt == 20) throw new Win32Exception(error);
+            // A virus scanner has it open for itself for a moment.
+            Thread.Sleep(50);
         }
     }
+
+    private const string NoSwapAtOnce = "이 드라이브나 Windows에서는 켜 둔 번역기 파일을 한 번에 바꿀 수 없습니다.";
 
     /// <summary>
     /// Renames the file over the other one, also while that is running or open somewhere: File.Move with overwrite is
@@ -144,20 +154,6 @@ internal sealed class ReplaceableExe
         BitConverter.TryWriteBytes(info.AsSpan(lengthAt), text.Length);
         text.CopyTo(info, lengthAt + sizeof(int));
         return SetFileInformationByHandle(handle, FileRenameInfoEx, info, info.Length) ? 0 : Marshal.GetLastPInvokeError();
-    }
-
-    private static void SwapInTwoMoves(string exe, string aside, string spare)
-    {
-        File.Move(exe, aside);
-        try
-        {
-            File.Move(spare, exe);
-        }
-        catch
-        {
-            if (!File.Exists(exe)) File.Move(aside, exe);
-            throw;
-        }
     }
 
     private const uint DeleteAccess = 0x00010000;
