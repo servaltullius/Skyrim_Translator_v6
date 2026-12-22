@@ -61,15 +61,7 @@ public partial class MainViewModel
     private void KeepRecentFiles(RecentFile[] files)
     {
         ShowRecentFiles(files);
-        if (_settingsUnreadAtStart) return;
-        try
-        {
-            _appSettings.Save(_appSettings.Load() with { RecentFiles = files.Select(file => file.Path).ToArray() });
-        }
-        catch (Exception ex)
-        {
-            AppLog.Write($"WARN 최근 파일 목록을 저장하지 못했습니다: {ex.Message}");
-        }
+        KeepInSettings("최근 파일 목록", settings => settings with { RecentFiles = files.Select(file => file.Path).ToArray() });
     }
 
     private void ShowRecentFiles(RecentFile[] files)

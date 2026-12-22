@@ -10,7 +10,7 @@
         WindowStartupLocation="Manual">
     <!-- The rail of pages on the left; over the page, the file and what is done with it; under it, what happened last. The
          pages' own grid (XT.Pages) has the same rows and columns, so the two line up. -->
-    <Grid Grid.IsSharedSizeScope="True">
+    <Grid Grid.IsSharedSizeScope="True" c:Fit.ShortBelow="700">
         <Grid.ColumnDefinitions>
             <ColumnDefinition Width="{StaticResource XT.RailWidth}" />
             <ColumnDefinition Width="*" />
@@ -75,6 +75,7 @@
 
                 <views:ApiKeyPanel Margin="20,0,20,8" DataContext="{Binding ApiKeyEntry}" />
                 <views:SavedFilePanel Margin="20,0,20,8" />
+                <views:NewReleasePanel Margin="20,0,20,8" />
                 <ProgressBar AutomationProperties.Name="작업 중" Margin="20,0">
                     <ProgressBar.Style>
                         <Style TargetType="{x:Type ProgressBar}" BasedOn="{StaticResource {x:Type ProgressBar}}">
@@ -123,7 +124,7 @@
             <TabItem Header="API 기록" DataContext="{Binding ApiLogsTab}">
                 <views:ApiLogsTabView />
             </TabItem>
-            <TabItem Header="설정">
+            <TabItem Header="설정" c:Skin.Badge="{Binding NewRelease.Badge}">
                 <views:SettingsTabView />
             </TabItem>
         </TabControl>

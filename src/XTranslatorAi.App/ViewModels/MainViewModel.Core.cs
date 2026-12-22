@@ -191,6 +191,7 @@ public partial class MainViewModel : ObservableObject, ITranslationRunnerStatusP
         ProjectContextTab = new ProjectContextTabViewModel(this);
         ApiLogsTab = new ApiLogsTabViewModel(this);
         ApiKeyEntry = new ApiKeyEntryViewModel(new(_geminiClient.ListModelsAsync, KeepApiKey, _uiInteractionService.TryOpenWebPage));
+        NewRelease = CreateNewRelease(settings);
 
         RefreshPromptLint();
         if (settingsWarning != null)
@@ -489,6 +490,22 @@ public partial class MainViewModel : ObservableObject, ITranslationRunnerStatusP
         catch
         {
             // ignore
+        }
+    }
+
+    /// <summary>Keeps what the window remembers besides the translation's settings; false when it could not be saved.</summary>
+    private bool KeepInSettings(string what, Func<AppSettings, AppSettings> change)
+    {
+        if (_settingsUnreadAtStart) return false;
+        try
+        {
+            _appSettings.Save(change(_appSettings.Load()));
+            return true;
+        }
+        catch (Exception ex)
+        {
+            AppLog.Write($"WARN 저장하지 못했습니다({what}): {ex.Message}");
+            return false;
         }
     }
 }

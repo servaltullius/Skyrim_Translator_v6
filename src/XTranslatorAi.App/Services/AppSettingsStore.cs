@@ -305,7 +305,9 @@ public sealed class AppSettingsStore
             PluginStringsDirectory: persisted.PluginStringsDirectory,
             UseCustomPrompt: persisted.UseCustomPrompt,
             CustomPromptText: persisted.CustomPromptText,
-            RecentFiles: persisted.RecentFiles
+            RecentFiles: persisted.RecentFiles,
+            CheckNewRelease: persisted.CheckNewRelease,
+            ClosedReleaseNotice: persisted.ClosedReleaseNotice
         );
     }
 
@@ -381,7 +383,9 @@ public sealed class AppSettingsStore
             PluginStringsDirectory: settings.PluginStringsDirectory,
             UseCustomPrompt: settings.UseCustomPrompt,
             CustomPromptText: string.IsNullOrWhiteSpace(settings.CustomPromptText) ? null : settings.CustomPromptText,
-            RecentFiles: settings.RecentFiles is { Length: > 0 } ? settings.RecentFiles : null
+            RecentFiles: settings.RecentFiles is { Length: > 0 } ? settings.RecentFiles : null,
+            CheckNewRelease: settings.CheckNewRelease,
+            ClosedReleaseNotice: settings.ClosedReleaseNotice
         );
 
         return _canUseDpapi
@@ -636,7 +640,9 @@ public sealed class AppSettingsStore
         [property: JsonPropertyName("pluginStringsDirectory")] string PluginStringsDirectory = "",
         [property: JsonPropertyName("useCustomPrompt")] bool UseCustomPrompt = false,
         [property: JsonPropertyName("customPromptText")] string? CustomPromptText = null,
-        [property: JsonPropertyName("recentFiles")] string[]? RecentFiles = null
+        [property: JsonPropertyName("recentFiles")] string[]? RecentFiles = null,
+        [property: JsonPropertyName("checkNewRelease")] bool CheckNewRelease = true,
+        [property: JsonPropertyName("closedReleaseNotice")] string? ClosedReleaseNotice = null
     );
 
     private sealed record PersistedSavedApiKey(
@@ -683,7 +689,9 @@ public sealed record AppSettings(
     [property: JsonPropertyName("pluginStringsDirectory")] string PluginStringsDirectory = "",
     [property: JsonPropertyName("useCustomPrompt")] bool UseCustomPrompt = false,
     [property: JsonPropertyName("customPromptText")] string? CustomPromptText = null,
-    [property: JsonPropertyName("recentFiles")] string[]? RecentFiles = null
+    [property: JsonPropertyName("recentFiles")] string[]? RecentFiles = null,
+    [property: JsonPropertyName("checkNewRelease")] bool CheckNewRelease = true,
+    [property: JsonPropertyName("closedReleaseNotice")] string? ClosedReleaseNotice = null
 );
 
 public sealed record SavedApiKey(

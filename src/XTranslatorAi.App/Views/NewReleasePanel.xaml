@@ -1,0 +1,42 @@
+<UserControl x:Class="XTranslatorAi.App.Views.NewReleasePanel"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:c="clr-namespace:XTranslatorAi.App.Controls">
+    <!-- A newer version (MainViewModel.NewRelease). It waits while a key is asked for or a saved file is shown. Over an open
+         file it is not worth the height of a low window: the rail's "새 판" says it there. -->
+    <UserControl.Style>
+        <Style TargetType="{x:Type UserControl}">
+            <Setter Property="Visibility" Value="Collapsed" />
+            <Style.Triggers>
+                <MultiDataTrigger>
+                    <MultiDataTrigger.Conditions>
+                        <Condition Binding="{Binding NewRelease.IsNoticeOpen}" Value="True" />
+                        <Condition Binding="{Binding ApiKeyEntry.IsOpen}" Value="False" />
+                        <Condition Binding="{Binding SavedFilePath}" Value="{x:Null}" />
+                    </MultiDataTrigger.Conditions>
+                    <Setter Property="Visibility" Value="Visible" />
+                </MultiDataTrigger>
+                <MultiDataTrigger>
+                    <MultiDataTrigger.Conditions>
+                        <Condition Binding="{Binding IsProjectLoaded}" Value="True" />
+                        <Condition Binding="{Binding Path=(c:Fit.IsShort), RelativeSource={RelativeSource Self}}" Value="True" />
+                    </MultiDataTrigger.Conditions>
+                    <Setter Property="Visibility" Value="Collapsed" />
+                </MultiDataTrigger>
+            </Style.Triggers>
+        </Style>
+    </UserControl.Style>
+
+    <Border Background="{StaticResource XT.MossSoftBrush}" CornerRadius="6" Padding="12,3,6,3">
+        <c:Bar LastChildFill="True">
+            <Button DockPanel.Dock="Right" Content="&#xE711;" Command="{Binding NewRelease.CloseNoticeCommand}" Style="{StaticResource XT.QuietButton}" FontFamily="{StaticResource XT.IconFont}" FontSize="11"
+                    ToolTip="닫기. 이 판은 다시 알리지 않습니다. 설정에서 언제든 받을 수 있습니다." AutomationProperties.Name="새 판 알림 닫기" />
+            <Button DockPanel.Dock="Right" Content="받으러 가기" Command="{Binding NewRelease.GetCommand}" Style="{StaticResource XT.QuietButton}" Margin="12,0,2,0"
+                    ToolTip="받는 곳(GitHub)을 브라우저로 엽니다. 무엇이 바뀌었는지와 바꾸는 방법도 거기 있습니다." />
+            <TextBlock TextWrapping="Wrap" VerticalAlignment="Center" AutomationProperties.LiveSetting="Polite">
+                <Run Text="{Binding NewRelease.Notice, Mode=OneWay}" FontWeight="SemiBold" />
+                <Run Text="{Binding NewRelease.InstalledText, Mode=OneWay}" />
+            </TextBlock>
+        </c:Bar>
+    </Border>
+</UserControl>

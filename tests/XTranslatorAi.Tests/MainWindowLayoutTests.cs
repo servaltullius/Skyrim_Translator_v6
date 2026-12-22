@@ -125,12 +125,15 @@ public sealed class MainWindowLayoutTests
     [Theory]
     [InlineData(Translation, "", false, 60)]
     [InlineData(Translation, "저장함", false, 34)]
+    [InlineData(Translation, "새 판", false, 60)]
     [InlineData(Translation, "키", false, 34)]
     [InlineData(Translation, "", true, 34)]
     [InlineData(Translation, "저장함", true, 34)]
     [InlineData(Translation, "키", true, 34)]
     [InlineData(Quality, "", false, 40)]
     [InlineData(Quality, "저장함", false, 34)]
+    [InlineData(Quality, "새 판", false, 40)]
+    [InlineData(Quality, "새 판", true, 34)]
     [InlineData(Quality, "키", false, 34)]
     [InlineData(Quality, "", true, 34)]
     [InlineData(Quality, "키", true, 34)]
@@ -139,6 +142,7 @@ public sealed class MainWindowLayoutTests
         {
             var data = new WindowData
             {
+                NewRelease = new ReleaseData(IsNoticeOpen: panel == "새 판"),
                 SavedFilePath = panel == "저장함" ? @"C:\" + new string('가', 230) + @"\Test.esp" : null,
                 ApiKeyEntry = new { IsOpen = panel == "키", CanSaveUnchecked = false, CanType = true, ConfirmText = "확인하고 저장", Reason = "번역하려면 Google API 키가 필요합니다.", Problem = "" },
             };
@@ -302,6 +306,63 @@ public sealed class MainWindowLayoutTests
             Assert.DoesNotContain(Find<Button>(Panel(longest, keyAsked: true)), button => button.ActualWidth > 0);
         });
 
+    private sealed record ReleaseData(bool IsNoticeOpen)
+    {
+        public bool HasFound => IsNoticeOpen;
+        public string Badge => IsNoticeOpen ? "새 판" : "";
+        public string Notice => "10.100.1000 판이 나왔습니다.";
+        public string InstalledText => "지금은 10.100.999 판입니다.";
+        public string Summary => Notice;
+        public string KeepProblem => "";
+        public bool ChecksAtStart { get; set; } = true;
+    }
+
+    [Fact]
+    public Task NewReleasePanel_ShowsBothButtonsOnOneLine_AndWaitsForTheOtherPanels()
+        => RunOnSta(() =>
+        {
+            UserControl Panel(bool isOpen = true, string? saved = null, bool keyAsked = false) => Lay(Source(Path.Combine("Views", "NewReleasePanel.xaml")), PanelWidth,
+                new { NewRelease = new ReleaseData(isOpen), SavedFilePath = saved, ApiKeyEntry = new { IsOpen = keyAsked } });
+
+            var root = Panel();
+            var buttons = Shown<Button>(root).ToList();
+            Assert.Equal(2, buttons.Count);
+            AssertWholeInside(buttons, root);
+            Assert.True(root.ActualHeight <= 40, $"{root.ActualHeight:0}");
+
+            Assert.All(new[] { Panel(isOpen: false), Panel(saved: @"D:\Test.esp"), Panel(keyAsked: true) }, hidden => Assert.Empty(Shown<Button>(hidden)));
+        });
+
+    /// <summary>A line over the page takes its height from the list and the editor, which a low window has none to spare of.</summary>
+    [Theory]
+    [InlineData(true, 560, false)]
+    [InlineData(true, 900, true)]
+    [InlineData(false, 560, true)]
+    public Task NewReleaseNotice_TakesNoHeightFromAnOpenFile_InALowWindow(bool isFileOpen, double windowHeight, bool isShown)
+        => RunOnSta(() =>
+        {
+            UserControl Window(bool isNoticeOpen) => LayWindow(
+                new WindowData { IsProjectLoaded = isFileOpen, NewRelease = new ReleaseData(isNoticeOpen) }, Translation, windowHeight: windowHeight);
+            double HeaderHeight(UserControl root) => Named<Border>(root, "Header").ActualHeight;
+
+            var root = Window(isNoticeOpen: true);
+            Assert.Equal(isShown, Shown<Button>(root).Any(button => button.Content is "받으러 가기"));
+            Assert.Equal(isShown, HeaderHeight(root) > HeaderHeight(Window(isNoticeOpen: false)));
+            Assert.Contains(Shown<TextBlock>(root), text => text.Text == "새 판");
+        });
+
+    /// <summary>The rail's "새 판" leads to the settings page: the button is there without scrolling.</summary>
+    [Fact]
+    public Task SettingsPage_ShowsWhereToGetANewRelease_WithoutScrolling()
+        => RunOnSta(() =>
+        {
+            var root = LayWindow(new WindowData { NewRelease = new ReleaseData(IsNoticeOpen: true) }, "설정");
+            var settings = Find<UserControl>(root).Single(found => Equals(found.Tag, "설정"));
+            var button = Shown<Button>(settings).Single(found => found.Content is "받으러 가기");
+            Assert.True(Top(button, root) + button.ActualHeight <= root.ActualHeight - 30, $"{Top(button, root):0}");
+            Assert.Contains(Shown<TextBlock>(root), text => text.Text == "새 판");
+        });
+
     /// <summary>What the window and its pages bind to, as far as their layout depends on it.</summary>
     private sealed class WindowData
     {
@@ -329,7 +390,7 @@ public sealed class MainWindowLayoutTests
         public bool IsTranslating { get; init; }
         public bool IsWorkspaceInteractive => true;
         public bool CanChangeFranchise => true;
-        public bool IsProjectLoaded => true;
+        public bool IsProjectLoaded { get; init; } = true;
         public bool HasLqaIssues => true;
         public bool IsEntryFilterOn => false;
         public bool IsLqaFilterOn => false;
@@ -339,6 +400,7 @@ public sealed class MainWindowLayoutTests
             "전체", "지명", $"Whiterun {i}", $"화이트런 {i}", true, GlossaryMatchMode.WordBoundary, GlossaryForceMode.ForceToken, 10, "")).ToArray();
         public string? SavedFilePath { get; init; }
         public object ApiKeyEntry { get; init; } = new { IsOpen = false };
+        public ReleaseData NewRelease { get; init; } = new(IsNoticeOpen: false);
         public string[] AvailableModels { get; } = { "gemini-3.8-flash-lite-preview-09-2026" };
         public string? SelectedModel { get; set; } = "gemini-3.8-flash-lite-preview-09-2026";
         public object[] FranchiseOptions { get; } = { new { DisplayName = "Elder Scrolls", Value = "TES" } };

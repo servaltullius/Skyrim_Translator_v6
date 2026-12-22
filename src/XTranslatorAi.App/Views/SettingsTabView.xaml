@@ -55,6 +55,31 @@
                             <ColumnDefinition Width="*" />
                         </Grid.ColumnDefinitions>
                         <StackPanel Margin="0,0,20,0">
+                            <TextBlock Text="번역기 판" Style="{StaticResource XT.SectionTitle}" TextWrapping="Wrap" />
+                            <TextBlock Text="{Binding NewRelease.InstalledText, Mode=OneWay}" Style="{StaticResource XT.NoteIfAny}" Margin="0,3,0,0" />
+                        </StackPanel>
+                        <StackPanel Grid.Column="1">
+                        <TextBlock Text="{Binding NewRelease.Summary, Mode=OneWay}" TextWrapping="Wrap" Margin="0,0,0,8" AutomationProperties.LiveSetting="Polite" />
+                        <WrapPanel Margin="0,0,0,8">
+                            <Button Content="받으러 가기" Command="{Binding NewRelease.GetCommand}" Visibility="{Binding NewRelease.HasFound, Converter={StaticResource XT.VisibleWhen}}" Margin="0,0,6,0"
+                                    ToolTip="받는 곳(GitHub)을 브라우저로 엽니다. 무엇이 바뀌었는지와 바꾸는 방법도 거기 있습니다." />
+                            <Button Content="지금 확인" Command="{Binding NewRelease.CheckCommand}" />
+                        </WrapPanel>
+                        <StackPanel Margin="0,0,0,12">
+                            <CheckBox Content="켤 때 새 판 확인" IsChecked="{Binding NewRelease.ChecksAtStart}" HorizontalAlignment="Left" />
+                            <TextBlock Text="켤 때 GitHub에 최신 판 번호만 물어봅니다. API 키나 번역하는 글은 보내지 않습니다." Style="{StaticResource XT.Note}" Margin="25,1,0,0" />
+                            <TextBlock Text="{Binding NewRelease.KeepProblem, Mode=OneWay}" Style="{StaticResource XT.NoteIfAny}" Foreground="{StaticResource XT.RustPressedBrush}" Margin="25,1,0,0" AutomationProperties.LiveSetting="Polite" />
+                        </StackPanel>
+                        </StackPanel>
+                    </Grid>
+                </Border>
+                <Border BorderBrush="{StaticResource XT.LineBrush}" BorderThickness="0,1,0,0" Padding="0,18,0,0" Margin="0,0,0,12">
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="190" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <StackPanel Margin="0,0,20,0">
                             <TextBlock Text="속도와 비용" Style="{StaticResource XT.SectionTitle}" TextWrapping="Wrap" />
                             <TextBlock Text="처음이면 프리셋 하나만 고르면 됩니다." Style="{StaticResource XT.NoteIfAny}" Margin="0,3,0,0" />
                         </StackPanel>

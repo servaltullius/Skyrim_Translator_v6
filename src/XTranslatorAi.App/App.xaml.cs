@@ -99,6 +99,8 @@ public partial class App : Application
             _startupLog.Write("MainWindow shown.");
             _started = true;
 
+            if (!snapshot) _ = vm.NewRelease.CheckAtStartAsync();
+
             if (snapshot)
             {
                 window.ContentRendered += async (_, _) =>

@@ -15,7 +15,7 @@ public static class Skin
     /// <summary>The name of the group a rail item starts.</summary>
     public static readonly DependencyProperty HeadingProperty = Register("Heading", "");
 
-    /// <summary>The count at the end of a rail item.</summary>
+    /// <summary>At the end of a rail item: a count, or a word on what waits there.</summary>
     public static readonly DependencyProperty BadgeProperty = Register("Badge", "");
 
     /// <summary>The button is the next thing to do, and is drawn so.</summary>

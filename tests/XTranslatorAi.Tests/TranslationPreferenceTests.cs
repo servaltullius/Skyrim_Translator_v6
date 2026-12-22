@@ -164,6 +164,32 @@ public sealed class TranslationPreferenceTests
             Assert.Equal("페리스는 반말을 쓴다.", restored.ViewModel.CustomPromptText);
         });
 
+    // The defaults ask GitHub at the start; the file that could not be read may say not to.
+    [Fact]
+    public Task StartedWhileSettingsWereUnreadable_DoesNotAskForANewVersion()
+        => RunOnSta(() =>
+        {
+            using var fixture = new SettingsFixture();
+            fixture.Store.Save(new AppSettings(CheckNewRelease: false));
+
+            ViewModelFixture ui;
+            using (new FileStream(fixture.Path, FileMode.Open, FileAccess.Read, FileShare.None))
+            {
+                ui = new ViewModelFixture(fixture);
+            }
+
+            using (ui)
+            {
+                Assert.True(ui.ViewModel.NewRelease.CheckAtStartAsync().IsCompletedSuccessfully);
+                Assert.Equal("새 판이 있는지 아직 확인하지 않았습니다.", ui.ViewModel.NewRelease.Summary);
+
+                // Turned on by hand it is not saved either, and says so.
+                ui.ViewModel.NewRelease.ChecksAtStart = true;
+                Assert.Contains("저장하지 못했습니다", ui.ViewModel.NewRelease.KeepProblem);
+                Assert.False(new AppSettingsStore(fixture.Path).Load().CheckNewRelease);
+            }
+        });
+
     // Started while settings.json was locked, the window holds defaults and no keys. Once the lock cleared, a changed
     // preference wrote every default over the file and saving a key kept only that key; the status still said saved.
     [Fact]
