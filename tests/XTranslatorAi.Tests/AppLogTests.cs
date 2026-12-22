@@ -2,51 +2,65 @@ using XTranslatorAi.App.Services;
 
 namespace XTranslatorAi.Tests;
 
-/// <summary>app.log only ever grew; it is rotated by size, keeping one previous file.</summary>
-public sealed class AppLogTests
+/// <summary>
+/// app.log only ever grew; it is rotated by size, keeping one previous file. Each test has a log of its own: in the test
+/// run's shared one, a line another test wrote between two steps moved the full log first.
+/// </summary>
+public sealed class AppLogTests : IDisposable
 {
+    private readonly string _root = Directory.CreateDirectory(
+        Path.Combine(Path.GetTempPath(), "xt-app-log-tests", Guid.NewGuid().ToString("N"))).FullName;
+
+    private string Log => Path.Combine(_root, "app.log");
+
+    public void Dispose() => Directory.Delete(_root, recursive: true);
+
     [Fact]
     public void Write_MovesAFullLogAsideAndStartsANewOne()
     {
-        // The test run's own log folder (TestEnvironment), never the user's. Written through AppLog so other
-        // tests logging at the same time share its lock.
-        AppLog.Write(new string('x', (int)AppLog.MaxLogBytes));
+        AppLog.WriteTo(Log, new string('x', (int)AppLog.MaxLogBytes));
 
-        AppLog.Write("after rotation");
+        AppLog.WriteTo(Log, "after rotation");
 
-        Assert.True(new FileInfo(AppLog.PreviousPathForUser).Length >= AppLog.MaxLogBytes);
-        var current = new FileInfo(AppLog.PathForUser);
-        Assert.True(current.Length < AppLog.MaxLogBytes / 5, $"{current.Length} bytes");
-        Assert.Contains("after rotation", ReadShared(AppLog.PathForUser));
+        Assert.True(new FileInfo(AppLog.PreviousPath(Log)).Length >= AppLog.MaxLogBytes);
+        Assert.EndsWith("after rotation", Assert.Single(File.ReadAllLines(Log)));
+        Assert.Equal(2, Directory.GetFiles(_root).Length);
+    }
+
+    // Both found the log full: the second move put the few lines written since over the 5 MB just set aside.
+    [Fact]
+    public void Write_LeavesAFullLogToTheProcessMovingIt()
+    {
+        AppLog.WriteTo(Log, new string('x', (int)AppLog.MaxLogBytes));
+        using (new FileStream(
+            AppLog.RotationLockPath(Log), FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None, 1, FileOptions.DeleteOnClose))
+        {
+            AppLog.WriteTo(Log, "while moving");
+
+            Assert.EndsWith("while moving", File.ReadAllLines(Log)[^1]);
+            Assert.False(File.Exists(AppLog.PreviousPath(Log)));
+        }
+
+        AppLog.WriteTo(Log, "moved once");
+
+        Assert.EndsWith("while moving", File.ReadAllLines(AppLog.PreviousPath(Log))[^1]);
+        Assert.EndsWith("moved once", Assert.Single(File.ReadAllLines(Log)));
+        Assert.False(File.Exists(AppLog.RotationLockPath(Log)));
     }
 
     // The window and an agent process write the same log: the one that found it held lost its line.
     [Fact]
     public async Task Write_WaitsOutAnotherProcessHoldingTheLog()
     {
-        AppLog.Write("before the hold");
-        var marker = $"held-{Guid.NewGuid():N}";
-        // Another test class may be writing this very moment.
-        FileStream? held = null;
-        for (var attempt = 0; held == null; attempt++)
+        AppLog.WriteTo(Log, "before the hold");
+        Task writer;
+        using (new FileStream(Log, FileMode.Open, FileAccess.ReadWrite, FileShare.None))
         {
-            try { held = new FileStream(AppLog.PathForUser, FileMode.Open, FileAccess.ReadWrite, FileShare.None); }
-            catch (IOException) when (attempt < 100) { Thread.Sleep(10); }
+            writer = Task.Run(() => AppLog.WriteTo(Log, "held"));
+            Thread.Sleep(50);
         }
 
-        var writer = Task.Run(() => AppLog.Write(marker));
-        Thread.Sleep(50);
-        held.Dispose();
-
         await writer;
-        Assert.Contains(marker, ReadShared(AppLog.PathForUser));
-    }
-
-    // Other tests may be appending right now.
-    private static string ReadShared(string path)
-    {
-        using var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
-        using var reader = new StreamReader(stream);
-        return reader.ReadToEnd();
+        Assert.EndsWith("held", File.ReadAllLines(Log)[^1]);
     }
 }

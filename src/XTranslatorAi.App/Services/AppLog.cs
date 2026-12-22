@@ -9,7 +9,7 @@ public static class AppLog
 {
     /// <summary>
     /// The log only ever grew (errors carry full stack traces, every run appends). Past this size it is moved to
-    /// <see cref="PreviousPathForUser"/>, replacing the older one, so about two of these are kept.
+    /// <see cref="PreviousPath"/>, replacing the older one, so about two of these are kept.
     /// </summary>
     public const long MaxLogBytes = 5 * 1024 * 1024;
 
@@ -18,9 +18,14 @@ public static class AppLog
 
     public static string PathForUser => LogPath;
 
-    public static string PreviousPathForUser => System.IO.Path.ChangeExtension(LogPath, ".old.log");
+    internal static string PreviousPath(string log) => System.IO.Path.ChangeExtension(log, ".old.log");
 
-    public static void Write(string message)
+    /// <summary>Held by the process moving a full log; it is there only for that moment.</summary>
+    internal static string RotationLockPath(string log) => log + ".lock";
+
+    public static void Write(string message) => WriteTo(LogPath, message);
+
+    internal static void WriteTo(string log, string message)
     {
         var line = $"[{DateTimeOffset.Now:yyyy-MM-dd HH:mm:ss.fff zzz}] {message}{Environment.NewLine}";
         lock (Sync)
@@ -33,8 +38,8 @@ public static class AppLog
             {
                 try
                 {
-                    RotateIfFull();
-                    File.AppendAllText(LogPath, line, Encoding.UTF8);
+                    RotateIfFull(log);
+                    File.AppendAllText(log, line, Encoding.UTF8);
                     return;
                 }
                 // Only the other's hold (a sharing or lock violation) passes: a folder gone or a full disk does not, and
@@ -51,21 +56,35 @@ public static class AppLog
         }
     }
 
-    private static void RotateIfFull()
+    private static void RotateIfFull(string log)
     {
-        var log = new FileInfo(LogPath);
-        if (log.Exists && log.Length >= MaxLogBytes)
+        if (!IsFull(log))
         {
-            try
+            return;
+        }
+
+        try
+        {
+            // One process at a time, and the size is read again inside: the window and an agent process could both find the
+            // log full, and the second move put the line or two written since over the 5 MB just set aside.
+            using var turn = new FileStream(
+                RotationLockPath(log), FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None, 1, FileOptions.DeleteOnClose);
+            if (IsFull(log))
             {
-                File.Move(LogPath, PreviousPathForUser, overwrite: true);
-            }
-            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
-            {
-                // The other process holds it, or app.old.log is open elsewhere: the line goes in as it is, and the move is
-                // tried again on a later line.
+                File.Move(log, PreviousPath(log), overwrite: true);
             }
         }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            // The other process is moving it or holds it, or app.old.log is open elsewhere: the line goes in as it is, and
+            // the move is tried again on a later line.
+        }
+    }
+
+    private static bool IsFull(string log)
+    {
+        var file = new FileInfo(log);
+        return file.Exists && file.Length >= MaxLogBytes;
     }
 
     public static void WriteError(string code, string operation, Exception ex)
