@@ -405,13 +405,14 @@ public partial class MainViewModel
     /// <summary>
     /// Rewrites the text of finished rows. Both tools used to rewrite rows a person had corrected (직접 수정) without
     /// asking, and kept the 직접 수정 status on machine-changed text. When such rows would change, the user now
-    /// chooses whether to include them. The rewrite runs off the UI thread on a snapshot of the rows.
+    /// chooses whether to include them. The rewrite runs off the UI thread on a snapshot of the rows. False when it
+    /// failed: it has said so, and no row has changed.
     /// </summary>
-    internal Task RewriteFinishedRowsAsync(ProjectDb db, string operation, string progressMessage, string doneMessage,
+    internal Task<bool> RewriteFinishedRowsAsync(ProjectDb db, string operation, string progressMessage, string doneMessage,
         Func<(string Source, string Dest), string> rewrite)
         => _rowRewrite = RewriteRowsAsync(db, operation, progressMessage, doneMessage, rewrite);
 
-    private async Task RewriteRowsAsync(ProjectDb db, string operation, string progressMessage, string doneMessage,
+    private async Task<bool> RewriteRowsAsync(ProjectDb db, string operation, string progressMessage, string doneMessage,
         Func<(string Source, string Dest), string> rewrite)
     {
         StatusMessage = progressMessage;
@@ -450,7 +451,7 @@ public partial class MainViewModel
                 if (answer is not (UiMessageBoxResult.Yes or UiMessageBoxResult.No))
                 {
                     StatusMessage = $"{operation}을 취소했습니다.";
-                    return;
+                    return true;
                 }
 
                 if (answer == UiMessageBoxResult.No)
@@ -460,8 +461,6 @@ public partial class MainViewModel
             }
 
             var updates = changes.Select(c => (c.Row.Id, c.Fixed, c.Row.Status, c.Row.ErrorMessage)).ToList();
-            // The project TM is written after the rows: when it fails, they have changed and the list here has not.
-            if (updates.Count > 0) SavedFilePath = null;
             await db.UpdateStringTranslationsAsync(updates, CancellationToken.None);
             foreach (var (row, fixedText, _) in changes)
             {
@@ -479,10 +478,12 @@ public partial class MainViewModel
 
             StatusMessage = (updates.Count == 0 ? "교정할 항목이 없습니다." : $"{doneMessage}: {updates.Count}개 항목을 수정했습니다.")
                 + (changedMeanwhile == 0 ? "" : $" 작업 중에 바뀐 {changedMeanwhile}개 행은 건너뛰었습니다.");
+            return true;
         }
         catch (Exception ex)
         {
             SetUserFacingError(operation, ex);
+            return false;
         }
     }
 

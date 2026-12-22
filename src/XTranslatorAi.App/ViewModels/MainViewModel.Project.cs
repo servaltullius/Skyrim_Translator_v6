@@ -183,7 +183,7 @@ public partial class MainViewModel
 
         // The exporter reads the DB; an edit still only in the editor would be missing from the XML.
         var committed = await CommitPendingDestEditsAsync();
-        if (committed is not { Saved: true, KeptEmptied: 0 })
+        if (!committed.IsComplete)
         {
             return;
         }

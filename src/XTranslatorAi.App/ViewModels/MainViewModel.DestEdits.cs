@@ -20,8 +20,8 @@ public partial class MainViewModel
     private Task _leftRowCommits = Task.CompletedTask;
 
     // The bulk rewrite at work (후처리 재적용, 태그 교정), waited for in the same places: a file saved meanwhile was
-    // written without its changes. It reports its own failure and never throws.
-    private Task _rowRewrite = Task.CompletedTask;
+    // written without its changes. It reports its own failure (false) and never throws.
+    private Task<bool> _rowRewrite = Task.FromResult(true);
 
     partial void OnSelectedEntryChanged(StringEntryViewModel? oldValue, StringEntryViewModel? newValue)
     {
@@ -81,24 +81,35 @@ public partial class MainViewModel
     /// saved; the caller then stops instead of exporting, replacing or closing without it.
     /// </summary>
     private async Task<bool> TryCommitPendingDestEditsAsync()
-        => await CommitPendingDestEditsAsync() is { Saved: true, KeptEmptied: 0 };
+        => (await CommitPendingDestEditsAsync()).IsComplete;
 
     /// <summary>
-    /// Saves every edit still only in the editor and the context box. Saved is false when one could not be saved;
-    /// KeptEmptied counts the emptied translations the user chose not to save (취소), which stop the caller too. The
-    /// other rows are saved all the same: stopping at the first one dropped the edits after it when the window closed.
+    /// How the edits and the bulk rewrite waited for came out. Saved is false when an edit could not be saved;
+    /// KeptEmptied counts the emptied translations the user chose not to save (취소), which stop the caller too.
     /// SavedEmpty are the rows the user just chose to keep empty (예), which an XML's save confirmation need not ask of
-    /// again.
+    /// again. RewriteFailed stops the caller as well: a file saved after it went out without the rewrite's changes, and
+    /// the save's own message covered the failure.
     /// </summary>
-    private async Task<(bool Saved, int KeptEmptied, IReadOnlySet<long> SavedEmpty)> CommitPendingDestEditsAsync()
+    private readonly record struct PendingEdits(bool Saved, int KeptEmptied, IReadOnlySet<long> SavedEmpty, bool RewriteFailed)
     {
-        await _rowRewrite;
+        public bool IsComplete => Saved && KeptEmptied == 0 && !RewriteFailed;
+    }
+
+    /// <summary>
+    /// Saves every edit still only in the editor and the context box. The other rows are saved all the same when one is
+    /// not: stopping at the first one dropped the edits after it when the window closed.
+    /// </summary>
+    private async Task<PendingEdits> CommitPendingDestEditsAsync()
+    {
+        // One that had failed before was told of then, and does not stop what the user asks for after it.
+        var rewrite = _rowRewrite;
+        var rewriteFailed = !rewrite.IsCompleted && !await rewrite;
         await _leftRowCommits;
         var savedEmpty = new HashSet<long>();
         var db = _projectState.Db;
         if (db == null)
         {
-            return (true, 0, savedEmpty);
+            return new PendingEdits(true, 0, savedEmpty, rewriteFailed);
         }
 
         var keptEmptied = new List<StringEntryViewModel>();
@@ -120,7 +131,7 @@ public partial class MainViewModel
             catch (Exception ex)
             {
                 SetUserFacingError("번역문 저장", ex);
-                return (false, keptEmptied.Count, savedEmpty);
+                return new PendingEdits(false, keptEmptied.Count, savedEmpty, rewriteFailed);
             }
         }
 
@@ -140,7 +151,7 @@ public partial class MainViewModel
             catch (Exception ex)
             {
                 SetUserFacingError("프로젝트 문맥 저장", ex);
-                return (false, keptEmptied.Count, savedEmpty);
+                return new PendingEdits(false, keptEmptied.Count, savedEmpty, rewriteFailed);
             }
         }
 
@@ -150,7 +161,7 @@ public partial class MainViewModel
                             + "번역문을 채우거나 다시 저장하세요.";
         }
 
-        return (true, keptEmptied.Count, savedEmpty);
+        return new PendingEdits(true, keptEmptied.Count, savedEmpty, rewriteFailed);
     }
 
     private bool TryGetOwningDb(StringEntryViewModel entry, out ProjectDb db)

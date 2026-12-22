@@ -9,6 +9,7 @@ namespace XTranslatorAi.Tests.TestSupport;
 internal sealed class TranslationRunFixture : IAsyncDisposable
 {
     private readonly string _path;
+    public string DbPath => _path;
     public ProjectDb Db { get; }
     public EchoGeminiClient Client { get; } = new();
     public TranslationService Service { get; }

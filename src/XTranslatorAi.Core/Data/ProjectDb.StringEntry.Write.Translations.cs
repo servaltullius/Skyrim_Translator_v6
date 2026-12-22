@@ -21,7 +21,8 @@ public sealed partial class ProjectDb
         await _gate.WaitAsync(cancellationToken);
         try
         {
-            // The row and its notes change together: an edit cancelled between them left the TM's note on a 직접 수정 row.
+            // The row, its notes and its TM entry change together: an edit cancelled between them left the TM's note on a
+            // 직접 수정 row, and one the TM refused was reported as failed with the row changed all the same.
             await using var tx = (SqliteTransaction)await _connection.BeginTransactionAsync(cancellationToken);
             await using var cmd = _connection.CreateCommand();
             cmd.Transaction = tx;
@@ -47,11 +48,12 @@ public sealed partial class ProjectDb
             // 번역" notice. A held row given a translation is held no more: the note stayed and came back with every reopen.
             if (StringNotePolicy.SavedAs(status) is { } saved) await ClearNotesUnsafeAsync(tx, id, saved, cancellationToken);
 
-            await tx.CommitAsync(cancellationToken);
             if (status == StringEntryStatus.Edited && !string.IsNullOrWhiteSpace(destText))
             {
                 await TryUpsertEditedTranslationMemoryUnsafeAsync(id, destText, cancellationToken);
             }
+
+            await tx.CommitAsync(cancellationToken);
         }
         finally
         {
@@ -96,18 +98,17 @@ public sealed partial class ProjectDb
                     await clear.Command.ExecuteNonQueryAsync(cancellationToken);
                 }
 
+                var editedRows = rows
+                    .Where(r => r.Status == StringEntryStatus.Edited && !string.IsNullOrWhiteSpace(r.DestText))
+                    .Select(r => (r.Id, r.DestText))
+                    .ToArray();
+                await UpsertTranslationMemoryForEditedRowsUnsafeAsync(editedRows, cancellationToken);
                 await tx.CommitAsync(cancellationToken);
             }
             finally
             {
                 foreach (var clear in clears.Values) await clear.Command.DisposeAsync();
             }
-
-            var editedRows = rows
-                .Where(r => r.Status == StringEntryStatus.Edited && !string.IsNullOrWhiteSpace(r.DestText))
-                .Select(r => (r.Id, r.DestText))
-                .ToArray();
-            await UpsertTranslationMemoryForEditedRowsUnsafeAsync(editedRows, cancellationToken);
         }
         finally
         {

@@ -63,6 +63,35 @@ public sealed class TranslationMemoryUpdateTests
         Assert.False(tm.ContainsKey("steel sword"));
     }
 
+    // The rows were saved first and the TM after them: when the TM failed, the save was reported as failed and the project
+    // had the new text all the same, which the next file saved from it carried.
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task ManualEditTheTmRefuses_LeavesTheRowAsItWas(bool batched)
+    {
+        await using var fixture = await TranslationRunFixture.CreateAsync(("Iron Sword", "WEAP:FULL"));
+        var id = fixture.Ids[0];
+        await fixture.Db.UpdateStringTranslationAsync(id, "철검", StringEntryStatus.Done, null, CancellationToken.None);
+        await using (var connection = new Microsoft.Data.Sqlite.SqliteConnection($"Data Source={fixture.DbPath};Pooling=False"))
+        {
+            await connection.OpenAsync();
+            await using var refuse = connection.CreateCommand();
+            refuse.CommandText = "CREATE TRIGGER refuse_tm BEFORE INSERT ON TranslationMemory BEGIN SELECT RAISE(ABORT, 'refused'); END;";
+            await refuse.ExecuteNonQueryAsync();
+        }
+
+        await Assert.ThrowsAsync<Microsoft.Data.Sqlite.SqliteException>(() => batched
+            ? fixture.Db.UpdateStringTranslationsAsync(new[] { (id, "강철검", StringEntryStatus.Edited, (string?)null) }, CancellationToken.None)
+            : fixture.Db.UpdateStringTranslationAsync(id, "강철검", StringEntryStatus.Edited, null, CancellationToken.None));
+
+        var row = (await fixture.RowsAsync())[id];
+        Assert.Equal(("철검", StringEntryStatus.Done), (row.DestText, row.Status));
+        // The next save is not in the failed one's way.
+        await fixture.Db.UpdateStringTranslationAsync(id, "쇠검", StringEntryStatus.Done, null, CancellationToken.None);
+        Assert.Equal("쇠검", (await fixture.RowsAsync())[id].DestText);
+    }
+
     // "후처리 재적용" over every edited row of a big project: the source lookup put all ids in one IN list, and past
     // SQLite's 32,766 variables the call failed after the rows were already saved, so the TM got nothing.
     [Fact]

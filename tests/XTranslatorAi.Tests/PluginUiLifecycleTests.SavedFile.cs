@@ -158,9 +158,12 @@ public sealed partial class PluginUiLifecycleTests
             Assert.Equal(output, vm.SavedFilePath);
         });
 
-    /// <summary>The project TM is written after the rows: when it refused them, the rows had changed all the same.</summary>
+    /// <summary>
+    /// The project TM was written after the rows: when it refused them, the project had the new text and the list the old.
+    /// Nothing changes now, so the file saved before still is the project's.
+    /// </summary>
     [Fact]
-    public Task TheSavedFile_IsNoLongerShown_WhenABulkRewriteFailsPartWay()
+    public Task ABulkRewriteThatFails_ChangesNothing()
         => RunOnSta(async () =>
         {
             await using var fixture = new Fixture();
@@ -168,22 +171,108 @@ public sealed partial class PluginUiLifecycleTests
             fixture.Vm.Entries[0].EditableDestText = "철검";
             fixture.Ui.SavePath = Path.Combine(fixture.Root, "out");
             await fixture.Vm.SaveFileCommand.ExecuteAsync(null).WaitAsync(TimeSpan.FromSeconds(10));
-            Assert.NotNull(fixture.Vm.SavedFilePath);
-            await using (var connection = new SqliteConnection($"Data Source={fixture.DbPath};Pooling=False"))
-            {
-                await connection.OpenAsync();
-                await using var refuse = connection.CreateCommand();
-                refuse.CommandText = "CREATE TRIGGER refuse_tm BEFORE INSERT ON TranslationMemory BEGIN SELECT RAISE(ABORT, 'refused'); END;";
-                await refuse.ExecuteNonQueryAsync();
-            }
+            var saved = fixture.Vm.SavedFilePath;
+            Assert.NotNull(saved);
+            await RefuseTranslationMemoryAsync(fixture);
 
             fixture.Ui.Responses.Enqueue(UiMessageBoxResult.Yes);
             await fixture.Vm.RewriteFinishedRowsAsync(fixture.State.Db!, "교정", "교정 중", "교정 완료", row => row.Dest + "!");
 
             Assert.StartsWith("교정(", fixture.Vm.StatusMessage);
-            Assert.Equal("철검!", Assert.Single(await fixture.State.Db!.GetStringsAsync(10, 0, CancellationToken.None)).DestText);
-            Assert.Null(fixture.Vm.SavedFilePath);
+            Assert.Equal("철검", fixture.Vm.Entries[0].DestText);
+            Assert.Equal("철검", Assert.Single(await fixture.State.Db!.GetStringsAsync(10, 0, CancellationToken.None)).DestText);
+            Assert.Equal(saved, fixture.Vm.SavedFilePath);
         });
+
+    /// <summary>
+    /// The save that waited for a bulk tool went on when the tool failed: the file went out without the changes, and
+    /// "저장했습니다" covered the failure. Pressed again, it saves the project as it is.
+    /// </summary>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public Task ASaveWaitingForABulkRewrite_StopsWhenItFails(bool plugin)
+        => RunOnSta(async () =>
+        {
+            await using var fixture = new Fixture();
+            if (plugin) await fixture.LoadPluginWorkspaceAsync();
+            else await LoadXmlWorkspaceAsync(fixture, "Iron Sword");
+            var vm = fixture.Vm;
+            vm.SelectedEntry = vm.Entries[0];
+            vm.SelectedEntry.EditableDestText = "철검";
+            await vm.SaveSelectedDestCommand.ExecuteAsync(null);
+            await RefuseTranslationMemoryAsync(fixture);
+            fixture.Ui.SavePath = Path.Combine(fixture.Root, plugin ? "out" : "out.xml");
+            var output = plugin ? Path.Combine(fixture.Root, "out", "Test.esp") : fixture.Ui.SavePath;
+            fixture.Ui.Responses.Enqueue(UiMessageBoxResult.Yes);
+            using var mayFinish = new ManualResetEventSlim();
+
+            var rewrite = vm.RewriteFinishedRowsAsync(fixture.State.Db!, "교정", "교정 중", "교정 완료", row =>
+            {
+                mayFinish.Wait(TimeSpan.FromSeconds(10));
+                return row.Dest + " 교정본";
+            });
+            var save = vm.SaveFileCommand.ExecuteAsync(null);
+            await Task.WhenAny(save, Task.Delay(200));
+            mayFinish.Set();
+            await Task.WhenAll(rewrite, save).WaitAsync(TimeSpan.FromSeconds(10));
+
+            Assert.False(File.Exists(output));
+            Assert.StartsWith("교정(", vm.StatusMessage);
+            Assert.Null(vm.SavedFilePath);
+
+            await vm.SaveFileCommand.ExecuteAsync(null).WaitAsync(TimeSpan.FromSeconds(10));
+            Assert.Contains("철검", System.Text.Encoding.UTF8.GetString(await File.ReadAllBytesAsync(output)));
+            Assert.Equal(output, vm.SavedFilePath);
+        });
+
+    /// <summary>Closing waits for the tool too, and the window was gone before its failure could be read.</summary>
+    [Fact]
+    public Task ClosingWhileABulkRewriteFails_AsksFirst()
+        => RunOnSta(async () =>
+        {
+            await using var fixture = new Fixture();
+            await LoadXmlWorkspaceAsync(fixture, "Iron Sword");
+            var vm = fixture.Vm;
+            vm.SelectedEntry = vm.Entries[0];
+            vm.SelectedEntry.EditableDestText = "철검";
+            await vm.SaveSelectedDestCommand.ExecuteAsync(null);
+            await RefuseTranslationMemoryAsync(fixture);
+            fixture.Ui.Messages.Clear();
+            fixture.Ui.Responses.Enqueue(UiMessageBoxResult.Yes);
+            fixture.Ui.Responses.Enqueue(UiMessageBoxResult.No);
+            using var mayFinish = new ManualResetEventSlim();
+
+            var rewrite = vm.RewriteFinishedRowsAsync(fixture.State.Db!, "교정", "교정 중", "교정 완료", row =>
+            {
+                mayFinish.Wait(TimeSpan.FromSeconds(10));
+                return row.Dest + " 교정본";
+            });
+            var close = vm.TryCloseWorkspaceAsync();
+            mayFinish.Set();
+            await Task.WhenAll(rewrite, close).WaitAsync(TimeSpan.FromSeconds(10));
+
+            Assert.False(await close);
+            Assert.Contains("교정하기 전 그대로", fixture.Ui.Messages[^1]);
+            Assert.True(await vm.TryCloseWorkspaceAsync());
+        });
+
+    private static async Task RefuseTranslationMemoryAsync(Fixture fixture)
+    {
+        // Edits go to the project TM once the project has its languages, which an XML's gets when its translation starts.
+        if (fixture.State.XmlInfo != null)
+        {
+            var now = DateTimeOffset.UtcNow;
+            await fixture.State.Db!.UpsertProjectAsync(new ProjectInfo(1, "Test.xml", "Test", null, "english", "korean", "2", false, "",
+                "gemini-2.5-flash", "base", null, false, now, now), CancellationToken.None);
+        }
+
+        await using var connection = new SqliteConnection($"Data Source={fixture.DbPath};Pooling=False");
+        await connection.OpenAsync();
+        await using var refuse = connection.CreateCommand();
+        refuse.CommandText = "CREATE TRIGGER refuse_tm BEFORE INSERT ON TranslationMemory BEGIN SELECT RAISE(ABORT, 'refused'); END;";
+        await refuse.ExecuteNonQueryAsync();
+    }
 
     [Fact]
     public Task ASavedFileThatCannotBeShown_IsSaidSoWithItsPlace()
