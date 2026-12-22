@@ -19,6 +19,10 @@ public partial class MainViewModel
     // awaits them first, so a save neither lands after an export read the row nor runs against a disposed DB.
     private Task _leftRowCommits = Task.CompletedTask;
 
+    // The bulk rewrite at work (후처리 재적용, 태그 교정), waited for in the same places: a file saved meanwhile was
+    // written without its changes. It reports its own failure and never throws.
+    private Task _rowRewrite = Task.CompletedTask;
+
     partial void OnSelectedEntryChanged(StringEntryViewModel? oldValue, StringEntryViewModel? newValue)
     {
         KeepSelectedEntryInView(oldValue, newValue);
@@ -87,6 +91,7 @@ public partial class MainViewModel
     /// </summary>
     private async Task<(bool Saved, int KeptEmptied, IReadOnlySet<long> SavedEmpty)> CommitPendingDestEditsAsync()
     {
+        await _rowRewrite;
         await _leftRowCommits;
         var savedEmpty = new HashSet<long>();
         var db = _projectState.Db;

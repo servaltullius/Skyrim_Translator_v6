@@ -162,6 +162,9 @@ public partial class MainViewModel
     /// </summary>
     private void OnEntryPropertyChanged(object? sender, PropertyChangedEventArgs e)
     {
+        // Typed, rewritten by a tool or cleared for another translation: the file just saved is behind the rows now.
+        if (e.PropertyName == nameof(StringEntryViewModel.DestText)) SavedFilePath = null;
+
         if (sender is not StringEntryViewModel entry || e.PropertyName == null || !EntryFilterProperties.Contains(e.PropertyName))
         {
             return;

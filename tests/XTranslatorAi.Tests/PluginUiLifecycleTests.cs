@@ -432,6 +432,9 @@ public sealed partial class PluginUiLifecycleTests
         public int SaveDialogs { get; private set; }
         public string? ShowSaveFileDialog(SaveFileDialogRequest request) { NetworkOrDialogUsed = true; SaveDialogs++; return SavePath; }
         public bool TryOpenFolder(string path) { NetworkOrDialogUsed = true; return false; }
+        public List<string> ShownFiles { get; } = new();
+        public bool FolderOpens { get; set; } = true;
+        public bool TryShowFileInFolder(string path) { ShownFiles.Add(path); return FolderOpens; }
         public List<string> WebPages { get; } = new();
         public bool WebPageOpens { get; set; } = true;
         public bool TryOpenWebPage(string url) { WebPages.Add(url); return WebPageOpens; }

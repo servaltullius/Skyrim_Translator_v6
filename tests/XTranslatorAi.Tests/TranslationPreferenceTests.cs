@@ -362,5 +362,6 @@ public sealed class TranslationPreferenceTests
         public string? ShowSaveFileDialog(SaveFileDialogRequest request) => null;
         public bool TryOpenFolder(string path) => false;
         public bool TryOpenWebPage(string url) => false;
+        public bool TryShowFileInFolder(string path) => false;
     }
 }

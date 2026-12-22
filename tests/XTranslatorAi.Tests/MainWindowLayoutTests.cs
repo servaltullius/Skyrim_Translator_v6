@@ -29,7 +29,8 @@ public sealed class MainWindowLayoutTests
             var window = Source("MainWindow.xaml");
             var width = CardWidth(window, windowWidth);
             var card = new XElement(Card(window, "0"));
-            card.Descendants().Where(e => e.Name.LocalName == "ApiKeyPanel").Remove();
+            // The panels under the toolbar are laid out in tests of their own.
+            card.Descendants().Where(e => e.Name.NamespaceName.EndsWith(".Views", StringComparison.Ordinal)).Remove();
             var root = Lay(card, width, new ToolbarData());
 
             var buttons = Find<Button>(root).ToList();
@@ -60,6 +61,23 @@ public sealed class MainWindowLayoutTests
             var texts = grid.Columns.Where(c => (string)c.Header is "원문" or "번역문").ToList();
             Assert.Equal(2, texts.Count);
             Assert.All(texts, c => Assert.True(c.ActualWidth >= 140, $"{c.Header} {c.ActualWidth:0}"));
+        });
+
+    // What the saved file's panel takes from the tabs at its tallest, its margin included.
+    private const double SavedFilePanelHeight = 56;
+
+    [Theory]
+    [InlineData("StringsTabView.xaml")]
+    [InlineData("LqaTabView.xaml")]
+    public Task Editor_KeepsRoomToType_UnderTheSavedFilePanel_InTheSmallestWindow(string view)
+        => RunOnSta(() =>
+        {
+            var width = CardWidth(Source("MainWindow.xaml"), 0) - 30;
+            var root = Lay(new XElement(Source(Path.Combine("Views", view))), width, new object(), SmallestTabHeight - SavedFilePanelHeight);
+
+            var editor = Find<TextBox>(root).Single(box => BindingPath(box, TextBox.TextProperty) == "SelectedEntry.EditableDestText");
+            Assert.True(editor.ActualHeight >= 34, $"번역문 칸 높이 {editor.ActualHeight:0}");
+            Assert.True(Find<DataGrid>(root).First().ActualHeight >= 50, $"표 높이 {Find<DataGrid>(root).First().ActualHeight:0}");
         });
 
     private static string? BindingPath(DependencyObject target, DependencyProperty property)
@@ -98,6 +116,29 @@ public sealed class MainWindowLayoutTests
             Assert.Equal(5, controls.Count);
             AssertWholeInside(controls, root, width);
             Assert.True(controls.OfType<PasswordBox>().Single().ActualWidth >= 130);
+        });
+
+    [Fact]
+    public Task SavedFilePanel_ShowsBothButtonsAndLeavesTheListItsRoom_AtTheSmallestWidth()
+        => RunOnSta(() =>
+        {
+            var width = CardWidth(Source("MainWindow.xaml"), 0) - 22;
+            UserControl Panel(string? path, bool keyAsked = false) => Lay(new XElement(Source(Path.Combine("Views", "SavedFilePanel.xaml"))), width,
+                new { SavedFilePath = path, ApiKeyEntry = new { IsOpen = keyAsked } });
+            double TextHeight(UserControl panel) => Find<DockPanel>(panel).Single().Children.OfType<TextBlock>().Single().ActualHeight;
+
+            var usual = Panel(@"D:\번역\Test.esp");
+            var longest = @"C:\" + new string('가', 230) + @"\Test.esp";
+            var root = Panel(longest);
+            AssertWholeInside(Find<Button>(root), root, width);
+            Assert.Equal(new[] { "닫기", "폴더 열기" }, Find<Button>(root).Select(button => (string)button.Content).Order());
+            // A long path takes a second line and no more; the tooltip has all of it.
+            Assert.InRange(TextHeight(root), TextHeight(usual) * 1.8, TextHeight(usual) * 2.2);
+            Assert.True(root.ActualHeight <= 46, $"{root.ActualHeight:0}");
+            Assert.Equal(longest, Find<DockPanel>(root).Single().Children.OfType<TextBlock>().Single().ToolTip);
+
+            Assert.DoesNotContain(Find<Button>(Panel(null)), button => button.ActualWidth > 0);
+            Assert.DoesNotContain(Find<Button>(Panel(longest, keyAsked: true)), button => button.ActualWidth > 0);
         });
 
     // The boxes write their choice back, which an anonymous type does not take.

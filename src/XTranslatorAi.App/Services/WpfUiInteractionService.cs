@@ -64,27 +64,20 @@ public sealed class WpfUiInteractionService : IUiInteractionService
             : null;
     }
 
-    public bool TryOpenFolder(string path)
-    {
-        if (string.IsNullOrWhiteSpace(path))
-        {
-            return false;
-        }
+    public bool TryOpenFolder(string path) => !string.IsNullOrWhiteSpace(path) && TryStartExplorer($"\"{path}\"");
 
+    public bool TryShowFileInFolder(string path) => TryStartExplorer($"/select,\"{path}\"");
+
+    private static bool TryStartExplorer(string arguments)
+    {
         try
         {
-            Process.Start(
-                new ProcessStartInfo
-                {
-                    FileName = "explorer.exe",
-                    Arguments = $"\"{path}\"",
-                    UseShellExecute = true,
-                }
-            );
+            using var started = Process.Start(new ProcessStartInfo { FileName = "explorer.exe", Arguments = arguments, UseShellExecute = true });
             return true;
         }
-        catch
+        catch (Exception ex)
         {
+            AppLog.Write($"WARN 탐색기를 열지 못했습니다: {ex.Message}");
             return false;
         }
     }

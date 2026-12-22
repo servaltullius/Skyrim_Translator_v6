@@ -220,11 +220,13 @@ public partial class MainViewModel
             using var linked = CancellationTokenSource.CreateLinkedTokenSource(token);
             _pluginIoCancellation = linked;
             IsPluginIoBusy = true;
+            SavedFilePath = null;
             try
             {
                 StatusMessage = "플러그인을 새 폴더에 저장하고 검증하는 중...";
                 var result = await _projectWorkspaceService.ExportPluginAsync(db, document, options, linked.Token);
                 StatusMessage = $"플러그인 저장 완료: {result.PluginPath} · 변경 문자열 {result.ChangedFields}개";
+                SavedFilePath = result.PluginPath;
             }
             catch (Exception ex) when (ex is not OperationCanceledException)
             {

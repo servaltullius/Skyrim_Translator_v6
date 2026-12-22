@@ -81,6 +81,7 @@ public partial class MainViewModel
         _resumeTcs = null;
         _inProgressSinceTranslationStart.Clear();
         _changedSinceTranslationStart.Clear();
+        SavedFilePath = null;
         StatusMessage = "번역 중...";
     }
 

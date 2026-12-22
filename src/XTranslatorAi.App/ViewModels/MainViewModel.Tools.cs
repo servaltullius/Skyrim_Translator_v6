@@ -407,7 +407,11 @@ public partial class MainViewModel
     /// asking, and kept the 직접 수정 status on machine-changed text. When such rows would change, the user now
     /// chooses whether to include them. The rewrite runs off the UI thread on a snapshot of the rows.
     /// </summary>
-    internal async Task RewriteFinishedRowsAsync(ProjectDb db, string operation, string progressMessage, string doneMessage,
+    internal Task RewriteFinishedRowsAsync(ProjectDb db, string operation, string progressMessage, string doneMessage,
+        Func<(string Source, string Dest), string> rewrite)
+        => _rowRewrite = RewriteRowsAsync(db, operation, progressMessage, doneMessage, rewrite);
+
+    private async Task RewriteRowsAsync(ProjectDb db, string operation, string progressMessage, string doneMessage,
         Func<(string Source, string Dest), string> rewrite)
     {
         StatusMessage = progressMessage;
@@ -456,6 +460,8 @@ public partial class MainViewModel
             }
 
             var updates = changes.Select(c => (c.Row.Id, c.Fixed, c.Row.Status, c.Row.ErrorMessage)).ToList();
+            // The project TM is written after the rows: when it fails, they have changed and the list here has not.
+            if (updates.Count > 0) SavedFilePath = null;
             await db.UpdateStringTranslationsAsync(updates, CancellationToken.None);
             foreach (var (row, fixedText, _) in changes)
             {

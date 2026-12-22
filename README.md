@@ -37,7 +37,7 @@ Skyrim SE/AE 플러그인(ESP·ESM·ESL)과 Bethesda/xTranslator XML(`SSTXMLRess
 
 이 절은 다음 판의 화면을 적었습니다. 1.16.70까지는 단추가 `ESP 열기`·`XML 열기`와 `ESP 저장`·`XML 내보내기`로 나뉘어 있고, 키 칸을 비롯한 설정은 위쪽 `고급 설정`을 펼치면 나옵니다(키를 넣은 뒤 `저장`을 눌러야 남습니다).
 
-플러그인은 `파일 열기 → 번역·검수 → 파일 저장`으로 진행하고, 번역한 플러그인은 새 폴더에 저장합니다. 설정·출력·검증 범위는 [플러그인 직접 번역 안내](docs/direct-plugin-support.md)와 [엘든림 검증 기록](docs/analysis/2026-09-30-eldenrim-validation.md)을 보세요. Fallout·Starfield는 XML 경로를 씁니다.
+플러그인은 `파일 열기 → 번역·검수 → 파일 저장`으로 진행하고, 번역한 플러그인은 새 폴더에 저장합니다. 저장이 끝나면 나오는 `폴더 열기`로 그 폴더를 바로 엽니다. 설정·출력·검증 범위는 [플러그인 직접 번역 안내](docs/direct-plugin-support.md)와 [엘든림 검증 기록](docs/analysis/2026-09-30-eldenrim-validation.md)을 보세요. Fallout·Starfield는 XML 경로를 씁니다.
 
 XML 경로는 다음과 같습니다.
 

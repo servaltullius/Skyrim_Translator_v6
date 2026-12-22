@@ -42,5 +42,9 @@ public interface IUiInteractionService
     string? ShowOpenFileDialog(OpenFileDialogRequest request);
     string? ShowSaveFileDialog(SaveFileDialogRequest request);
     bool TryOpenFolder(string path);
+
+    /// <summary>Opens the folder of an existing file with the file picked in it.</summary>
+    bool TryShowFileInFolder(string path);
+
     bool TryOpenWebPage(string url);
 }

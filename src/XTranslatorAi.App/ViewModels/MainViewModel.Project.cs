@@ -90,6 +90,7 @@ public partial class MainViewModel
     {
         ClearPendingRowUpdates();
         ApiKeyEntry.ForgetNextStep();
+        SavedFilePath = null;
         IsProjectLoaded = false;
         _projectState.Clear();
         OnPropertyChanged(nameof(CurrentXmlFileName));
@@ -208,12 +209,14 @@ public partial class MainViewModel
         // The writer reads the rows 500 at a time: an edit made meanwhile, or a run started, would be in the file only
         // for the rows not read yet.
         _isSavingXml = true;
+        SavedFilePath = null;
         NotifyWorkspaceAvailability();
         try
         {
             StatusMessage = "XML을 저장하는 중...";
             await _projectWorkspaceService.ExportXmlAsync(db, xmlInfo, exportPath, CancellationToken.None);
             StatusMessage = $"저장했습니다: {exportPath}";
+            SavedFilePath = exportPath;
         }
         catch (Exception ex)
         {
