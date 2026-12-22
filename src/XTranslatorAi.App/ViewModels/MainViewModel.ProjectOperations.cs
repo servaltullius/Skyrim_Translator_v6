@@ -13,8 +13,13 @@ public partial class MainViewModel
     private readonly ProjectOperationTracker _projectOperations = new();
     private CancellationTokenSource? _projectLoadCancellation;
     private bool _isClosing;
+    private bool _isSavingXml;
 
-    public bool IsWorkspaceInteractive => !_isSwitchingProject && !_isClosing && !IsPluginIoBusy;
+    /// <summary>
+    /// False while a file is read or saved or the window closes: the toolbar and the tabs are off. The review shortcuts
+    /// reach the window all the same, so their commands ask this too.
+    /// </summary>
+    public bool IsWorkspaceInteractive => !_isSwitchingProject && !_isClosing && !IsPluginIoBusy && !_isSavingXml;
 
     private void NotifyWorkspaceAvailability()
     {
@@ -26,6 +31,7 @@ public partial class MainViewModel
         SaveProjectContextCommand.NotifyCanExecuteChanged();
         ClearProjectContextCommand.NotifyCanExecuteChanged();
         SaveFileCommand.NotifyCanExecuteChanged();
+        SaveSelectedDestCommand.NotifyCanExecuteChanged();
         RetranslateSelectedCommand.NotifyCanExecuteChanged();
         RetranslateVisibleCommand.NotifyCanExecuteChanged();
         ToggleSourceFixCommand.NotifyCanExecuteChanged();

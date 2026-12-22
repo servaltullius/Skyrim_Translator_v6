@@ -33,7 +33,7 @@ public partial class MainViewModel
     [RelayCommand(CanExecute = nameof(CanNavigateEntries))]
     private void PreviousUnfinished() => SelectUnfinished(forward: false);
 
-    private bool CanNavigateEntries() => IsProjectLoaded && !IsTranslating;
+    private bool CanNavigateEntries() => IsProjectLoaded && !IsTranslating && IsWorkspaceInteractive;
 
     private void SelectUnfinished(bool forward)
     {

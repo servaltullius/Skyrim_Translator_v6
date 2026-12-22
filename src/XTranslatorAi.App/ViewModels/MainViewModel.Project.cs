@@ -205,6 +205,10 @@ public partial class MainViewModel
             return;
         }
 
+        // The writer reads the rows 500 at a time: an edit made meanwhile, or a run started, would be in the file only
+        // for the rows not read yet.
+        _isSavingXml = true;
+        NotifyWorkspaceAvailability();
         try
         {
             StatusMessage = "XML을 저장하는 중...";
@@ -214,6 +218,11 @@ public partial class MainViewModel
         catch (Exception ex)
         {
             SetUserFacingError("XML 저장", ex);
+        }
+        finally
+        {
+            _isSavingXml = false;
+            NotifyWorkspaceAvailability();
         }
     }
 
@@ -323,7 +332,7 @@ public partial class MainViewModel
         }
     }
 
-    private bool CanSaveSelectedDest() => IsProjectLoaded && !IsTranslating && SelectedEntry != null;
+    private bool CanSaveSelectedDest() => IsProjectLoaded && !IsTranslating && IsWorkspaceInteractive && SelectedEntry != null;
 
     public async Task<DestEditOutcome> CommitDestEditAsync(StringEntryViewModel entry, string newDest)
     {
