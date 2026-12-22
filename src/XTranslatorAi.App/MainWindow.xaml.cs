@@ -2,7 +2,7 @@
 using System.IO;
 using System.Windows;
 using System.Threading.Tasks;
-using System.Windows.Controls;
+using XTranslatorAi.App.Services;
 using XTranslatorAi.App.ViewModels;
 
 namespace XTranslatorAi.App;
@@ -12,12 +12,15 @@ public partial class MainWindow : Window
     private MainViewModel? _vm;
     private bool _closeRequested;
     private bool _closeCompleted;
+    private readonly WindowPlacementStore? _placements;
 
     public MainWindow() : this(null) { }
 
-    public MainWindow(MainViewModel? viewModel)
+    /// <param name="placements">Where the window's place is kept between starts; without one (tests, snapshots) it is not.</param>
+    public MainWindow(MainViewModel? viewModel, WindowPlacementStore? placements = null)
     {
         InitializeComponent();
+        _placements = placements;
         var build = System.Reflection.CustomAttributeExtensions.GetCustomAttribute<System.Reflection.AssemblyInformationalVersionAttribute>(typeof(App).Assembly)?.InformationalVersion;
         Title = $"Tullius Translator · {build?.Split('+')[0] ?? "개발 빌드"}";
         if (viewModel != null)
@@ -27,7 +30,6 @@ public partial class MainWindow : Window
 
         HookViewModel(DataContext as MainViewModel);
         DataContextChanged += (_, _) => HookViewModel(DataContext as MainViewModel);
-        Loaded += (_, _) => SyncPasswordBoxesFromViewModel();
 
         // Preview (tunneling) events: text boxes would otherwise take a dragged file and refuse it.
         PreviewDragOver += OnWindowDragOver;
@@ -112,8 +114,6 @@ public partial class MainWindow : Window
         DropOverlay.Visibility = Visibility.Visible;
     }
 
-    private MainViewModel Vm => (MainViewModel)DataContext;
-
     /// <summary>Review shortcuts on the strings tab; see MainViewModel.Navigation.</summary>
     private void OnWindowPreviewKeyDown(object sender, System.Windows.Input.KeyEventArgs e)
     {
@@ -165,14 +165,6 @@ public partial class MainWindow : Window
             _ => key,
         };
 
-    private void ApiKeyBox_OnPasswordChanged(object sender, RoutedEventArgs e)
-    {
-        if (sender is PasswordBox pb)
-        {
-            Vm.ApiKey = pb.Password;
-        }
-    }
-
     protected override void OnClosed(EventArgs e)
     {
         if (_vm != null)
@@ -183,10 +175,18 @@ public partial class MainWindow : Window
         base.OnClosed(e);
     }
 
+    protected override void OnSourceInitialized(EventArgs e)
+    {
+        base.OnSourceInitialized(e);
+        // Before the first showing: the size of the screen it opens on decides, not the XAML's 1400×900.
+        WindowPlacer.Place(this, _placements?.Load());
+    }
+
     protected override void OnClosing(CancelEventArgs e)
     {
         if (_closeCompleted || _vm == null)
         {
+            _placements?.Save(WindowPlacer.Read(this));
             base.OnClosing(e);
             return;
         }
@@ -236,7 +236,6 @@ public partial class MainWindow : Window
             _vm.PropertyChanged += Vm_OnPropertyChanged;
         }
 
-        SyncPasswordBoxesFromViewModel();
         // Workspace controls disable themselves while I/O runs; the status-bar Cancel stays usable.
         IsEnabled = !_closeRequested;
     }
@@ -246,16 +245,7 @@ public partial class MainWindow : Window
         if (string.Equals(e.PropertyName, nameof(MainViewModel.IsTranslating), System.StringComparison.Ordinal))
         {
             FlashTaskbarWhenRunEnds();
-            return;
         }
-
-        if (!string.Equals(e.PropertyName, nameof(MainViewModel.ApiKey), System.StringComparison.Ordinal)
-        )
-        {
-            return;
-        }
-
-        SyncPasswordBoxesFromViewModel();
     }
 
     /// <summary>A long run ended without any sign outside the window; the taskbar button now flashes until it is clicked.</summary>
@@ -297,18 +287,4 @@ public partial class MainWindow : Window
     [System.Runtime.InteropServices.DllImport("user32.dll")]
     [return: System.Runtime.InteropServices.MarshalAs(System.Runtime.InteropServices.UnmanagedType.Bool)]
     private static extern bool FlashWindowEx(ref FlashWindowInfo info);
-
-    private void SyncPasswordBoxesFromViewModel()
-    {
-        if (_vm == null)
-        {
-            return;
-        }
-
-        var desiredGemini = _vm.ApiKey ?? "";
-        if (ApiKeyBox.Password != desiredGemini)
-        {
-            ApiKeyBox.Password = desiredGemini;
-        }
-    }
 }

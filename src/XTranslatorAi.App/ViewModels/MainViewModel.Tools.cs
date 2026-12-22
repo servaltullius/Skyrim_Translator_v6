@@ -82,24 +82,18 @@ public partial class MainViewModel
 
     private async Task RefreshModelsCoreAsync(CancellationToken cancellationToken)
     {
-        if (string.IsNullOrWhiteSpace(ApiKey))
+        // The check of a new key brings the list, so nothing is left to go on with.
+        if (!TryGetApiKey("계정에서 쓸 수 있는 모델을 보려면", out var apiKey))
         {
-            StatusMessage = "Gemini API 키를 먼저 설정하세요.";
             return;
         }
 
         try
         {
             StatusMessage = "모델 목록을 불러오는 중...";
-            var models = await _geminiClient.ListModelsAsync(ApiKey.Trim(), cancellationToken);
+            var models = await _geminiClient.ListModelsAsync(apiKey, cancellationToken);
             cancellationToken.ThrowIfCancellationRequested();
-            ApplyAvailableModels(models);
-
-            OnPropertyChanged(nameof(EffectiveGeminiTranslationConfigSummary));
-            OnPropertyChanged(nameof(EffectiveGeminiTranslationConfigToolTip));
-            OnPropertyChanged(nameof(Compare1AvailableModels));
-            OnPropertyChanged(nameof(Compare2AvailableModels));
-            OnPropertyChanged(nameof(Compare3AvailableModels));
+            ShowAvailableModels(models);
             StatusMessage = "모델 목록이 업데이트되었습니다.";
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
@@ -110,6 +104,16 @@ public partial class MainViewModel
         {
             SetUserFacingError("모델 목록", ex);
         }
+    }
+
+    private void ShowAvailableModels(IReadOnlyList<GeminiModel> models)
+    {
+        ApplyAvailableModels(models);
+        OnPropertyChanged(nameof(EffectiveGeminiTranslationConfigSummary));
+        OnPropertyChanged(nameof(EffectiveGeminiTranslationConfigToolTip));
+        OnPropertyChanged(nameof(Compare1AvailableModels));
+        OnPropertyChanged(nameof(Compare2AvailableModels));
+        OnPropertyChanged(nameof(Compare3AvailableModels));
     }
 
     private void ApplyAvailableModels(IReadOnlyList<GeminiModel> models)
@@ -253,17 +257,8 @@ public partial class MainViewModel
             return false;
         }
 
-        if (string.IsNullOrWhiteSpace(ApiKey))
-        {
-            StatusMessage = "Gemini API 키를 먼저 설정하세요.";
-            db = null!;
-            apiKey = "";
-            return false;
-        }
-
         db = projectDb;
-        apiKey = ApiKey.Trim();
-        return true;
+        return TryGetApiKey("비용을 추정하려면", out apiKey, "확인하고 비용 추정", EstimateCostCommand);
     }
 
     private bool TryGetEstimateScope(out bool includeCompletedItems)

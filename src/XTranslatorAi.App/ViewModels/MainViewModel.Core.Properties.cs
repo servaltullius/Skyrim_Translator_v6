@@ -31,10 +31,15 @@ public partial class MainViewModel
     [NotifyCanExecuteChangedFor(nameof(DeleteFranchiseTranslationMemoryEntryCommand))]
     private TranslationMemoryEntryViewModel? _selectedFranchiseTranslationMemoryEntry;
 
-    [ObservableProperty] private SavedApiKeyViewModel? _selectedSavedApiKey;
-    [ObservableProperty] private string _savedApiKeyName = "";
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ChosenSavedApiKey))]
+    [NotifyPropertyChangedFor(nameof(ChosenSavedApiKeyName))]
+    private SavedApiKeyViewModel? _selectedSavedApiKey;
 
-    [ObservableProperty] private string _apiKey = "";
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasApiKey))]
+    [NotifyPropertyChangedFor(nameof(ApiKeySummary))]
+    private string _apiKey = "";
     [ObservableProperty] private bool _hasSavedApiKey;
     [ObservableProperty] private bool _enableApiKeyFailover = true;
     [ObservableProperty] private string _selectedModel = GeminiModelCatalog.DefaultModel;
@@ -108,8 +113,7 @@ public partial class MainViewModel
     [ObservableProperty] private bool _enableApiCallLogging = true;
 
     [ObservableProperty]
-    [NotifyCanExecuteChangedFor(nameof(ExportXmlCommand))]
-    [NotifyCanExecuteChangedFor(nameof(ExportPluginCommand))]
+    [NotifyCanExecuteChangedFor(nameof(SaveFileCommand))]
     [NotifyCanExecuteChangedFor(nameof(StartTranslationCommand))]
     [NotifyCanExecuteChangedFor(nameof(AddGlossaryCommand))]
     [NotifyCanExecuteChangedFor(nameof(ImportGlossaryCommand))]
@@ -140,8 +144,7 @@ public partial class MainViewModel
     private bool _isProjectLoaded;
 
     [ObservableProperty]
-    [NotifyCanExecuteChangedFor(nameof(ExportXmlCommand))]
-    [NotifyCanExecuteChangedFor(nameof(ExportPluginCommand))]
+    [NotifyCanExecuteChangedFor(nameof(SaveFileCommand))]
     [NotifyCanExecuteChangedFor(nameof(StartTranslationCommand))]
     [NotifyCanExecuteChangedFor(nameof(StopTranslationCommand))]
     [NotifyCanExecuteChangedFor(nameof(TogglePauseTranslationCommand))]
@@ -177,8 +180,7 @@ public partial class MainViewModel
     [NotifyCanExecuteChangedFor(nameof(ImportPreviousTranslationCommand))]
     [NotifyCanExecuteChangedFor(nameof(ClearPreviousTranslationCommand))]
     [NotifyCanExecuteChangedFor(nameof(ImportPreviousSourceCommand))]
-    [NotifyCanExecuteChangedFor(nameof(OpenXmlCommand))]
-    [NotifyCanExecuteChangedFor(nameof(OpenPluginCommand))]
+    [NotifyCanExecuteChangedFor(nameof(OpenFileCommand))]
     [NotifyCanExecuteChangedFor(nameof(RunCompare1Command))]
     [NotifyCanExecuteChangedFor(nameof(RunCompare2Command))]
     [NotifyCanExecuteChangedFor(nameof(RunCompare3Command))]

@@ -78,18 +78,18 @@ public sealed partial class PluginUiLifecycleTests
 
             rows[0].EditableDestText = "";
             fixture.Ui.Responses.Enqueue(UiMessageBoxResult.Cancel);
-            await fixture.Vm.ExportXmlCommand.ExecuteAsync(null).WaitAsync(TimeSpan.FromSeconds(10));
+            await fixture.Vm.SaveFileCommand.ExecuteAsync(null).WaitAsync(TimeSpan.FromSeconds(10));
             Assert.False(File.Exists(exportPath));
             Assert.DoesNotContain("저장 확인", fixture.Ui.Titles);
 
             fixture.Ui.Responses.Enqueue(UiMessageBoxResult.Yes);
-            await fixture.Vm.ExportXmlCommand.ExecuteAsync(null).WaitAsync(TimeSpan.FromSeconds(10));
+            await fixture.Vm.SaveFileCommand.ExecuteAsync(null).WaitAsync(TimeSpan.FromSeconds(10));
             Assert.DoesNotContain("저장 확인", fixture.Ui.Titles);
             Assert.True(File.Exists(exportPath));
 
             File.Delete(exportPath);
             fixture.Ui.Responses.Enqueue(UiMessageBoxResult.No);
-            await fixture.Vm.ExportXmlCommand.ExecuteAsync(null).WaitAsync(TimeSpan.FromSeconds(10));
+            await fixture.Vm.SaveFileCommand.ExecuteAsync(null).WaitAsync(TimeSpan.FromSeconds(10));
             Assert.Contains(fixture.Ui.Messages, m => m.Contains("번역문을 비워 둔 직접 수정 행이 1개") && !m.Contains("오류 0개"));
             Assert.False(File.Exists(exportPath));
             Assert.Contains("'직접 수정'", fixture.Vm.StatusMessage);

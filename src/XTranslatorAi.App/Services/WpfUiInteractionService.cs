@@ -89,6 +89,21 @@ public sealed class WpfUiInteractionService : IUiInteractionService
         }
     }
 
+    public bool TryOpenWebPage(string url)
+    {
+        try
+        {
+            // The shell opens the address in the default browser.
+            using var started = Process.Start(new ProcessStartInfo { FileName = url, UseShellExecute = true });
+            return true;
+        }
+        catch (Exception ex)
+        {
+            AppLog.Write($"WARN 브라우저를 열지 못했습니다: {ex.Message}");
+            return false;
+        }
+    }
+
     private static MessageBoxButton ToWpfButton(UiMessageBoxButton button) => button switch
     {
         UiMessageBoxButton.YesNo => MessageBoxButton.YesNo,

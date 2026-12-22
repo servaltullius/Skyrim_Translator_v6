@@ -177,6 +177,7 @@ public partial class MainViewModel
             var user = UserFacingErrorClassifier.Classify(ex);
             SetCompareOutput(slot, ex.ToString());
             SetCompareStatus(slot, $"{user.Code}: {user.Message}");
+            if (user.Code == UserFacingErrorClassifier.InvalidApiKeyCode) AskForApiKeyInsteadOfRefused(translating: false);
         }
         finally
         {
@@ -297,10 +298,9 @@ public partial class MainViewModel
             return false;
         }
 
-        var apiKey = (ApiKey ?? "").Trim();
-        if (string.IsNullOrWhiteSpace(apiKey))
+        if (!TryGetApiKey("모델을 비교하려면", out var apiKey))
         {
-            SetCompareStatus(slot, "Gemini API 키를 먼저 설정하세요.");
+            SetCompareStatus(slot, "Gemini API 키를 넣은 뒤 다시 실행하세요.");
             return false;
         }
 

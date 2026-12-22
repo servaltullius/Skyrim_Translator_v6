@@ -193,6 +193,7 @@ public partial class MainViewModel : ObservableObject, ITranslationRunnerStatusP
         PromptTab = new PromptTabViewModel(this);
         ProjectContextTab = new ProjectContextTabViewModel(this);
         ApiLogsTab = new ApiLogsTabViewModel(this);
+        ApiKeyEntry = new ApiKeyEntryViewModel(new(_geminiClient.ListModelsAsync, KeepApiKey, _uiInteractionService.TryOpenWebPage));
 
         RefreshPromptLint();
         if (settingsWarning != null)
@@ -229,16 +230,18 @@ public partial class MainViewModel : ObservableObject, ITranslationRunnerStatusP
             }
         }
 
-        if (!string.IsNullOrWhiteSpace(ApiKey) && SavedApiKeys.Count > 0)
+        if (HasApiKey)
         {
-            foreach (var k in SavedApiKeys)
+            // Settings from before the list, or from a key typed without a name, hold the current key alone. Outside
+            // the list it could be neither seen nor deleted.
+            var current = FindSavedApiKey(ApiKey);
+            if (current == null)
             {
-                if (string.Equals(k.ApiKey, ApiKey, StringComparison.Ordinal))
-                {
-                    SelectedSavedApiKey = k;
-                    break;
-                }
+                current = new SavedApiKeyViewModel { Name = GenerateDefaultSavedKeyName(), ApiKey = ApiKey };
+                SavedApiKeys.Add(current);
             }
+
+            SelectedSavedApiKey = current;
         }
 
         if (SavedApiKeys.Count > 0)

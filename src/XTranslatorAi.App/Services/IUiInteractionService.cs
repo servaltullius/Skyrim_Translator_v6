@@ -42,4 +42,5 @@ public interface IUiInteractionService
     string? ShowOpenFileDialog(OpenFileDialogRequest request);
     string? ShowSaveFileDialog(SaveFileDialogRequest request);
     bool TryOpenFolder(string path);
+    bool TryOpenWebPage(string url);
 }

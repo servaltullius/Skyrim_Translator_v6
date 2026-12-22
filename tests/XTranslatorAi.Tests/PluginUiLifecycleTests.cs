@@ -37,7 +37,7 @@ public sealed partial class PluginUiLifecycleTests
                 try { await Task.Delay(Timeout.Infinite, token); }
                 finally { canceled.SetResult(); await release.Task; }
             });
-            var opening = fixture.Vm.OpenPluginCommand.ExecuteAsync(null);
+            var opening = fixture.Vm.OpenFileCommand.ExecuteAsync(null);
             await canceled.Task;
             Assert.False(opening.IsCompleted);
             release.SetResult();
@@ -65,14 +65,13 @@ public sealed partial class PluginUiLifecycleTests
             Assert.Null(fixture.State.InputXmlPath);
             Assert.True(fixture.State.HasSource);
             Assert.Equal("Test.esp", fixture.Vm.CurrentXmlFileName);
-            Assert.True(fixture.Vm.ExportPluginCommand.CanExecute(null));
-            Assert.False(fixture.Vm.ExportXmlCommand.CanExecute(null));
+            Assert.True(fixture.Vm.SaveFileCommand.CanExecute(null));
             fixture.Vm.SelectedFranchise = BethesdaFranchise.Fallout;
             Assert.Equal(BethesdaFranchise.ElderScrolls, fixture.Vm.SelectedFranchise);
             Assert.False(fixture.Ui.NetworkOrDialogUsed);
             fixture.Vm.IsPluginIoBusy = true;
             Assert.False(fixture.Vm.IsWorkspaceInteractive);
-            Assert.False(fixture.Vm.ExportPluginCommand.CanExecute(null));
+            Assert.False(fixture.Vm.SaveFileCommand.CanExecute(null));
             fixture.Vm.IsPluginIoBusy = false;
         });
 
@@ -98,17 +97,17 @@ public sealed partial class PluginUiLifecycleTests
         });
 
     [Fact]
-    public Task PluginBusy_NotifiesEveryAffectedCommand_AndRestoresXmlExportOnlyForXml()
+    public Task PluginBusy_NotifiesEveryAffectedCommand_AndRestoresThemForBothKinds()
         => RunOnSta(async () =>
         {
             await using var fixture = new Fixture();
             await fixture.LoadPluginWorkspaceAsync();
             var commands = new ICommand[]
             {
-                fixture.Vm.OpenXmlCommand, fixture.Vm.OpenPluginCommand, fixture.Vm.StartTranslationCommand,
+                fixture.Vm.OpenFileCommand, fixture.Vm.StartTranslationCommand,
                 fixture.Vm.EstimateCostCommand, fixture.Vm.GenerateProjectContextCommand,
                 fixture.Vm.SaveProjectContextCommand, fixture.Vm.ClearProjectContextCommand,
-                fixture.Vm.ExportXmlCommand, fixture.Vm.ExportPluginCommand,
+                fixture.Vm.SaveFileCommand,
             };
             var notifications = new int[commands.Length];
             for (var i = 0; i < commands.Length; i++)
@@ -122,13 +121,12 @@ public sealed partial class PluginUiLifecycleTests
             fixture.Vm.IsPluginIoBusy = false;
             Assert.True(fixture.Vm.StartTranslationCommand.CanExecute(null));
             Assert.True(fixture.Vm.SaveProjectContextCommand.CanExecute(null));
-            Assert.True(fixture.Vm.ExportPluginCommand.CanExecute(null));
-            Assert.False(fixture.Vm.ExportXmlCommand.CanExecute(null));
+            Assert.True(fixture.Vm.SaveFileCommand.CanExecute(null));
             fixture.State.SetWorkspace(fixture.State.Db!, new XTranslatorXmlInfo("other.esp", "english", "korean", "2", false, ""), "other.xml");
             fixture.Vm.IsPluginIoBusy = true;
+            Assert.False(fixture.Vm.SaveFileCommand.CanExecute(null));
             fixture.Vm.IsPluginIoBusy = false;
-            Assert.True(fixture.Vm.ExportXmlCommand.CanExecute(null));
-            Assert.False(fixture.Vm.ExportPluginCommand.CanExecute(null));
+            Assert.True(fixture.Vm.SaveFileCommand.CanExecute(null));
         });
 
     [Fact]
@@ -205,8 +203,7 @@ public sealed partial class PluginUiLifecycleTests
             var project = await fixture.State.Db.TryGetProjectAsync(CancellationToken.None);
             Assert.Equal("", project!.InputXmlPath);
             Assert.Equal("Test.esp", project.AddonName);
-            Assert.True(fixture.Vm.ExportPluginCommand.CanExecute(null));
-            Assert.False(fixture.Vm.ExportXmlCommand.CanExecute(null));
+            Assert.True(fixture.Vm.SaveFileCommand.CanExecute(null));
         });
 
     [Fact]
@@ -256,7 +253,7 @@ public sealed partial class PluginUiLifecycleTests
                 try { await Task.Delay(Timeout.Infinite, token); }
                 finally { canceled.SetResult(); await release.Task; }
             });
-            var opening = fixture.Vm.OpenPluginCommand.ExecuteAsync(null);
+            var opening = fixture.Vm.OpenFileCommand.ExecuteAsync(null);
             await canceled.Task;
             fixture.Vm.CancelPluginIoCommand.Execute(null);
             release.SetResult();
@@ -289,7 +286,7 @@ public sealed partial class PluginUiLifecycleTests
             originalVm.SourceText = "Saved source";
             originalVm.DestText = "Saved working text";
             fixture.Ui.OpenPath = fixture.State.PluginDocument!.Info.InputPath;
-            await fixture.Vm.OpenPluginCommand.ExecuteAsync(null).WaitAsync(TimeSpan.FromSeconds(5));
+            await fixture.Vm.OpenFileCommand.ExecuteAsync(null).WaitAsync(TimeSpan.FromSeconds(5));
             Assert.Same(originalDb, fixture.State.Db);
             Assert.Same(originalVm, Assert.Single(fixture.Vm.Entries));
             Assert.True(fixture.Vm.IsProjectLoaded);
@@ -435,6 +432,9 @@ public sealed partial class PluginUiLifecycleTests
         public int SaveDialogs { get; private set; }
         public string? ShowSaveFileDialog(SaveFileDialogRequest request) { NetworkOrDialogUsed = true; SaveDialogs++; return SavePath; }
         public bool TryOpenFolder(string path) { NetworkOrDialogUsed = true; return false; }
+        public List<string> WebPages { get; } = new();
+        public bool WebPageOpens { get; set; } = true;
+        public bool TryOpenWebPage(string url) { WebPages.Add(url); return WebPageOpens; }
     }
 
     private sealed class FakeGeminiHandler : HttpMessageHandler

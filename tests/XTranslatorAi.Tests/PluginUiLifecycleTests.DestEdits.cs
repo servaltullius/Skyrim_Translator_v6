@@ -62,8 +62,8 @@ public sealed partial class PluginUiLifecycleTests
             var output = Path.Combine(fixture.Root, "Test.translated.xml");
             fixture.Ui.SavePath = output;
 
-            Assert.True(fixture.Vm.ExportXmlCommand.CanExecute(null));
-            await fixture.Vm.ExportXmlCommand.ExecuteAsync(null).WaitAsync(TimeSpan.FromSeconds(10));
+            Assert.True(fixture.Vm.SaveFileCommand.CanExecute(null));
+            await fixture.Vm.SaveFileCommand.ExecuteAsync(null).WaitAsync(TimeSpan.FromSeconds(10));
 
             Assert.Equal("철검", Assert.Single(XDocument.Load(output).Descendants("String")).Element("Dest")!.Value);
             Assert.Equal(StringEntryStatus.Edited, row.Status);
@@ -82,7 +82,7 @@ public sealed partial class PluginUiLifecycleTests
             var output = Path.Combine(fixture.Root, "translated");
             fixture.Ui.SavePath = output;
 
-            await fixture.Vm.ExportPluginCommand.ExecuteAsync(null).WaitAsync(TimeSpan.FromSeconds(10));
+            await fixture.Vm.SaveFileCommand.ExecuteAsync(null).WaitAsync(TimeSpan.FromSeconds(10));
 
             var translated = await PluginReader.ReadAsync(Path.Combine(output, "Test.esp"), new PluginReadOptions(), CancellationToken.None);
             Assert.Equal("철검", Assert.Single(translated.Fields).SourceText);

@@ -22,10 +22,8 @@ public partial class MainViewModel
             return;
         }
 
-        var apiKey = (ApiKey ?? "").Trim();
-        if (string.IsNullOrWhiteSpace(apiKey))
+        if (!TryGetApiKey("프로젝트 문맥을 만들려면", out var apiKey, "확인하고 문맥 만들기", GenerateProjectContextCommand))
         {
-            StatusMessage = "Gemini API 키를 먼저 설정하세요.";
             return;
         }
 

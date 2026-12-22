@@ -1,18 +1,31 @@
+using XTranslatorAi.App.ViewModels;
+
 namespace XTranslatorAi.Tests;
 
 /// <summary>Disabled save buttons and the read-only editor now say why.</summary>
 public sealed partial class PluginUiLifecycleTests
 {
     [Fact]
-    public Task ExportTooltips_NameTheProjectKindThatFits()
+    public Task SaveAndStartTooltips_SayWhatTheButtonDoes_AndWhyItIsOff()
         => RunOnSta(async () =>
         {
             await using var fixture = new Fixture();
-            await LoadXmlWorkspaceAsync(fixture, "Iron Sword");
+            Assert.Contains("먼저 여세요", fixture.Vm.SaveFileToolTip);
+            Assert.Contains("먼저 여세요", fixture.Vm.StartTranslationToolTip);
 
-            Assert.Contains("XML 프로젝트", fixture.Vm.ExportPluginToolTip);
-            Assert.Equal("번역한 xTranslator XML을 내보냅니다.", fixture.Vm.ExportXmlToolTip);
+            await LoadXmlWorkspaceAsync(fixture, "Iron Sword");
+            Assert.Contains("xTranslator XML을 저장", fixture.Vm.SaveFileToolTip);
+            Assert.DoesNotContain("먼저 여세요", fixture.Vm.StartTranslationToolTip);
             Assert.Contains("Ctrl+S", fixture.Vm.DestEditorToolTip);
+
+            var changed = new List<string?>();
+            fixture.Vm.PropertyChanged += (_, e) => changed.Add(e.PropertyName);
+            fixture.Vm.IsTranslating = true;
+            Assert.Contains("번역 중에는 저장할 수 없습니다", fixture.Vm.SaveFileToolTip);
+            Assert.Equal("번역하고 있습니다.", fixture.Vm.StartTranslationToolTip);
+            Assert.Contains(nameof(MainViewModel.SaveFileToolTip), changed);
+            Assert.Contains(nameof(MainViewModel.StartTranslationToolTip), changed);
+            Assert.Contains("번역 중에는 번역문을 고칠 수 없습니다", fixture.Vm.DestEditorToolTip);
         });
 }
 

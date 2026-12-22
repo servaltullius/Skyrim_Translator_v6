@@ -201,7 +201,7 @@ public sealed partial class PluginUiLifecycleTests
             await db.UpsertStringNoteAsync(row.Id, TranslationConstants.TmHitNoteKind, "TM 적용", CancellationToken.None);
 
             fixture.Ui.OpenPath = fixture.State.PluginDocument!.Info.InputPath;
-            await fixture.Vm.OpenPluginCommand.ExecuteAsync(null).WaitAsync(TimeSpan.FromSeconds(10));
+            await fixture.Vm.OpenFileCommand.ExecuteAsync(null).WaitAsync(TimeSpan.FromSeconds(10));
 
             var reopened = Assert.Single(fixture.Vm.Entries);
             Assert.NotSame(row, reopened);
@@ -223,7 +223,7 @@ public sealed partial class PluginUiLifecycleTests
             await db.ResetForRetranslationAsync(new[] { row.Id }, includeEdited: true, CancellationToken.None);
 
             fixture.Ui.OpenPath = fixture.State.PluginDocument!.Info.InputPath;
-            await fixture.Vm.OpenPluginCommand.ExecuteAsync(null).WaitAsync(TimeSpan.FromSeconds(10));
+            await fixture.Vm.OpenFileCommand.ExecuteAsync(null).WaitAsync(TimeSpan.FromSeconds(10));
 
             var reopened = Assert.Single(fixture.Vm.Entries);
             var notes = await fixture.State.Db!.GetStringNotesByKindAsync(TranslationConstants.RetranslatedEditNoteKind, CancellationToken.None);
@@ -245,7 +245,7 @@ public sealed partial class PluginUiLifecycleTests
             await db.UpsertStringNoteAsync(row.Id, TranslationConstants.TmHitNoteKind, "TM 적용", CancellationToken.None);
 
             fixture.Ui.OpenPath = fixture.State.PluginDocument!.Info.InputPath;
-            await fixture.Vm.OpenPluginCommand.ExecuteAsync(null).WaitAsync(TimeSpan.FromSeconds(10));
+            await fixture.Vm.OpenFileCommand.ExecuteAsync(null).WaitAsync(TimeSpan.FromSeconds(10));
 
             var reopened = Assert.Single(fixture.Vm.Entries);
             Assert.Equal(("일부러 다르게 고친 번역", StringEntryStatus.Edited), (reopened.DestText, reopened.Status));

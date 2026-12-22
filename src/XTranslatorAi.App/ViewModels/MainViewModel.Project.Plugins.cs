@@ -38,16 +38,6 @@ public partial class MainViewModel
         _projectLoadCancellation?.Cancel();
     }
 
-    [RelayCommand(CanExecute = nameof(CanOpenProject))]
-    private async Task OpenPluginAsync()
-    {
-        if (!CanOpenProject()) return;
-        var path = _uiInteractionService.ShowOpenFileDialog(new OpenFileDialogRequest(
-            "Skyrim SE/AE 플러그인 (*.esp;*.esm;*.esl)|*.esp;*.esm;*.esl", "번역할 Skyrim SE/AE 플러그인 열기"));
-        if (string.IsNullOrWhiteSpace(path)) return;
-        await OpenPluginPathAsync(path);
-    }
-
     /// <summary>Opens <paramref name="path"/> as a plugin project, from the open dialog or a dropped file.</summary>
     private async Task OpenPluginPathAsync(string path)
     {
@@ -206,7 +196,6 @@ public partial class MainViewModel
         && !_projectOperations.IsRunning && _projectState.PluginDocument != null
         && !_projectState.PluginDocument.Info.Diagnostics.Any(item => item.BlocksExport);
 
-    [RelayCommand(CanExecute = nameof(CanExportPlugin))]
     private async Task ExportPluginAsync()
     {
         if (!CanExportPlugin()) return;

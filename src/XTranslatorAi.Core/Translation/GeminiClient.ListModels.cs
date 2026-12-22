@@ -34,7 +34,7 @@ public sealed partial class GeminiClient
                 var body = await resp.Content.ReadAsStringAsync(cancellationToken);
                 if (!resp.IsSuccessStatusCode)
                 {
-                    throw CreateHttpException("ListModels", resp, body);
+                    throw CreateHttpException("ListModels", resp, body, apiKey);
                 }
 
                 var parsed = JsonSerializer.Deserialize<GeminiListModelsResponse>(body, JsonOptions)

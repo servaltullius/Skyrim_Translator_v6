@@ -215,8 +215,8 @@
         </Style>
 
         <Style x:Key="XT.TabItem" TargetType="{x:Type TabItem}">
-            <Setter Property="Padding" Value="14,8" />
-            <Setter Property="Margin" Value="0,0,6,0" />
+            <Setter Property="Padding" Value="11,8" />
+            <Setter Property="Margin" Value="0,0,4,0" />
             <Setter Property="Foreground" Value="{StaticResource XT.TextBrush}" />
             <Setter Property="Background" Value="{StaticResource XT.HeaderBrush}" />
             <Setter Property="BorderBrush" Value="{StaticResource XT.BorderBrush}" />

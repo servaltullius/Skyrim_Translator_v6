@@ -91,7 +91,7 @@ public partial class App : Application
                 GameStringService: gameStringService
             );
             var vm = new ViewModels.MainViewModel(httpClient, services);
-            var window = new MainWindow(vm);
+            var window = new MainWindow(vm, snapshot ? null : new WindowPlacementStore());
             MainWindow = window;
 
             _startupLog.Write("Showing MainWindow...");

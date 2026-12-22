@@ -75,7 +75,7 @@ public sealed partial class GeminiClient
         var body = await resp.Content.ReadAsStringAsync(cancellationToken);
         if (!resp.IsSuccessStatusCode)
         {
-            throw CreateHttpException("CountTokens", resp, body);
+            throw CreateHttpException("CountTokens", resp, body, apiKey);
         }
 
         var parsed = DeserializeOrThrow<GeminiCountTokensResponse>("CountTokens", body);

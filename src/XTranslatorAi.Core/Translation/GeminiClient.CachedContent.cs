@@ -80,7 +80,7 @@ public sealed partial class GeminiClient
         var body = await resp.Content.ReadAsStringAsync(cancellationToken);
         if (!resp.IsSuccessStatusCode)
         {
-            throw CreateHttpException("CreateCachedContent", resp, body);
+            throw CreateHttpException("CreateCachedContent", resp, body, apiKey);
         }
 
         var parsed = DeserializeOrThrow<GeminiCachedContent>("CreateCachedContent", body);
@@ -157,7 +157,7 @@ public sealed partial class GeminiClient
         if (!resp.IsSuccessStatusCode)
         {
             var body = await resp.Content.ReadAsStringAsync(cancellationToken);
-            throw CreateHttpException("DeleteCachedContent", resp, body);
+            throw CreateHttpException("DeleteCachedContent", resp, body, apiKey);
         }
 
         return statusCode;

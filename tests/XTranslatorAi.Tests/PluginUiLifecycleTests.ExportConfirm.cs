@@ -17,7 +17,7 @@ public sealed partial class PluginUiLifecycleTests
             fixture.Ui.SavePath = exportPath;
 
             fixture.Ui.Responses.Enqueue(UiMessageBoxResult.No);
-            await fixture.Vm.ExportXmlCommand.ExecuteAsync(null).WaitAsync(TimeSpan.FromSeconds(10));
+            await fixture.Vm.SaveFileCommand.ExecuteAsync(null).WaitAsync(TimeSpan.FromSeconds(10));
 
             Assert.Contains("저장 확인", fixture.Ui.Titles);
             // An XML keeps the translation field, so an untranslated row goes out empty, not as its source.
@@ -36,7 +36,7 @@ public sealed partial class PluginUiLifecycleTests
             fixture.Ui.SavePath = Path.Combine(fixture.Root, "translated");
 
             fixture.Ui.Responses.Enqueue(UiMessageBoxResult.No);
-            await fixture.Vm.ExportPluginCommand.ExecuteAsync(null).WaitAsync(TimeSpan.FromSeconds(10));
+            await fixture.Vm.SaveFileCommand.ExecuteAsync(null).WaitAsync(TimeSpan.FromSeconds(10));
 
             Assert.Contains(fixture.Ui.Messages, m => m.Contains("원문이 그대로 남습니다"));
             Assert.False(Directory.Exists(fixture.Ui.SavePath));
@@ -55,7 +55,7 @@ public sealed partial class PluginUiLifecycleTests
             fixture.Ui.SavePath = Path.Combine(fixture.Root, "translated");
 
             fixture.Ui.Responses.Enqueue(UiMessageBoxResult.No);
-            await fixture.Vm.ExportPluginCommand.ExecuteAsync(null).WaitAsync(TimeSpan.FromSeconds(10));
+            await fixture.Vm.SaveFileCommand.ExecuteAsync(null).WaitAsync(TimeSpan.FromSeconds(10));
 
             Assert.Contains(fixture.Ui.Messages, m => m.Contains("보류한") && m.Contains("1개") && !m.Contains("끝나지 않은"));
             Assert.Equal("저장하지 않았습니다. 상태 필터에서 '건너뜀' 행을 확인하세요.", fixture.Vm.StatusMessage);
@@ -78,7 +78,7 @@ public sealed partial class PluginUiLifecycleTests
             row.Status = StringEntryStatus.Edited;
             fixture.Ui.SavePath = Path.Combine(fixture.Root, "translated");
 
-            await fixture.Vm.ExportPluginCommand.ExecuteAsync(null).WaitAsync(TimeSpan.FromSeconds(10));
+            await fixture.Vm.SaveFileCommand.ExecuteAsync(null).WaitAsync(TimeSpan.FromSeconds(10));
 
             Assert.Contains($"#{row.OrderIndex} 행의 번역이 원문의 태그·토큰과 맞지 않아", fixture.Vm.StatusMessage);
             Assert.Contains($"row:{row.OrderIndex}", fixture.Vm.StatusMessage);
@@ -101,7 +101,7 @@ public sealed partial class PluginUiLifecycleTests
             row.Status = StringEntryStatus.Edited;
             fixture.Ui.SavePath = Path.Combine(fixture.Root, "translated");
 
-            await fixture.Vm.ExportPluginCommand.ExecuteAsync(null).WaitAsync(TimeSpan.FromSeconds(10));
+            await fixture.Vm.SaveFileCommand.ExecuteAsync(null).WaitAsync(TimeSpan.FromSeconds(10));
 
             Assert.Contains(fixture.Ui.Messages, m => m.Contains("ESP에는 빈 번역을 저장할 수 없습니다") && m.Contains($"#{row.OrderIndex}")
                                                       && !m.Contains("빈 글로 저장됩니다"));
@@ -123,7 +123,7 @@ public sealed partial class PluginUiLifecycleTests
             row.Status = StringEntryStatus.Edited;
             fixture.Ui.SavePath = Path.Combine(fixture.Root, "translated");
 
-            await fixture.Vm.ExportPluginCommand.ExecuteAsync(null).WaitAsync(TimeSpan.FromSeconds(10));
+            await fixture.Vm.SaveFileCommand.ExecuteAsync(null).WaitAsync(TimeSpan.FromSeconds(10));
 
             Assert.StartsWith("플러그인 저장(E457):", fixture.Vm.StatusMessage);
             Assert.Contains($"관련 행: #{row.OrderIndex} (검색 칸에 row:{row.OrderIndex})", fixture.Vm.StatusMessage);
@@ -139,7 +139,7 @@ public sealed partial class PluginUiLifecycleTests
             fixture.Ui.SavePath = Path.Combine(fixture.Root, "translated");
             await fixture.State.Db!.DisposeAsync();
 
-            await fixture.Vm.ExportPluginCommand.ExecuteAsync(null).WaitAsync(TimeSpan.FromSeconds(10));
+            await fixture.Vm.SaveFileCommand.ExecuteAsync(null).WaitAsync(TimeSpan.FromSeconds(10));
 
             Assert.StartsWith("저장 확인(", fixture.Vm.StatusMessage);
             Assert.DoesNotContain("저장 확인", fixture.Ui.Titles);

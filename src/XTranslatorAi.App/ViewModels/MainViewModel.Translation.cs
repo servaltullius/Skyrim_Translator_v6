@@ -25,7 +25,7 @@ public partial class MainViewModel
             return;
         }
 
-        if (!TryValidateApiKey())
+        if (!TryGetApiKey("번역하려면", out _, "확인하고 번역 시작", StartTranslationCommand))
         {
             return;
         }
@@ -90,7 +90,7 @@ public partial class MainViewModel
             catch (Exception ex)
             {
                 error = ex;
-                SetUserFacingError("번역 준비/실행", ex);
+                SetUserFacingError(TranslationPreparationOperation, ex);
             }
             finally
             {

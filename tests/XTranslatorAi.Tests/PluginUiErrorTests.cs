@@ -38,7 +38,7 @@ public sealed partial class PluginUiLifecycleTests
             if (scenario == "source-encoding") fixture.Vm.PluginSourceEncoding = "ks_c_5601-1987";
             fixture.Ui.OpenPath = brokenPath;
 
-            await fixture.Vm.OpenPluginCommand.ExecuteAsync(null);
+            await fixture.Vm.OpenFileCommand.ExecuteAsync(null);
 
             Assert.Contains(code, fixture.Vm.StatusMessage);
             Assert.Contains(identifier, fixture.Vm.StatusMessage);
@@ -48,8 +48,7 @@ public sealed partial class PluginUiLifecycleTests
             Assert.True(fixture.Vm.IsProjectLoaded);
             Assert.False(fixture.Vm.IsPluginIoBusy);
             Assert.True(fixture.Vm.IsWorkspaceInteractive);
-            Assert.True(fixture.Vm.ExportPluginCommand.CanExecute(null));
-            Assert.False(fixture.Vm.ExportXmlCommand.CanExecute(null));
+            Assert.True(fixture.Vm.SaveFileCommand.CanExecute(null));
         });
 
     [Fact]
@@ -62,7 +61,7 @@ public sealed partial class PluginUiLifecycleTests
             var input = fixture.State.PluginDocument!.Info.InputPath;
             fixture.Ui.OpenPath = input;
 
-            await fixture.Vm.OpenPluginCommand.ExecuteAsync(null);
+            await fixture.Vm.OpenFileCommand.ExecuteAsync(null);
 
             Assert.Equal("utf-8", fixture.Vm.PluginSourceEncoding);
             Assert.Contains("windows-1252로 읽었습니다", fixture.Vm.StatusMessage);
@@ -91,7 +90,7 @@ public sealed partial class PluginUiLifecycleTests
             await File.WriteAllBytesAsync(input, Header().Concat(Group(cafe, plain)).ToArray());
             fixture.Ui.OpenPath = input;
 
-            await fixture.Vm.OpenPluginCommand.ExecuteAsync(null);
+            await fixture.Vm.OpenFileCommand.ExecuteAsync(null);
 
             Assert.Equal("utf-8", fixture.State.PluginDocument!.Info.Options.SourceEncoding);
             Assert.Equal(new[] { ("Café", "카페"), ("Smiths Hammer", "Smiths Hammer") },
@@ -118,7 +117,7 @@ public sealed partial class PluginUiLifecycleTests
             await File.WriteAllBytesAsync(input, Plugin(updateAddsWindows1252 ? curly : plain));
             fixture.Ui.OpenPath = input;
 
-            await fixture.Vm.OpenPluginCommand.ExecuteAsync(null);
+            await fixture.Vm.OpenFileCommand.ExecuteAsync(null);
 
             var read = updateAddsWindows1252 ? "windows-1252" : "utf-8";
             var hammer = updateAddsWindows1252 ? "Smith’s Hammer" : "Smiths Hammer";
@@ -129,7 +128,7 @@ public sealed partial class PluginUiLifecycleTests
             // The reused project records the encoding read, and the export converts the text from it.
             Assert.Equal(read, (await fixture.State.Db!.TryGetPluginSourceAsync(CancellationToken.None))!.Info.Options.SourceEncoding);
             fixture.Ui.SavePath = Path.Combine(fixture.Root, "translated");
-            await fixture.Vm.ExportPluginCommand.ExecuteAsync(null);
+            await fixture.Vm.SaveFileCommand.ExecuteAsync(null);
             var output = await PluginReader.ReadAsync(Path.Combine(fixture.Ui.SavePath, "Test.esp"), new PluginReadOptions(), CancellationToken.None);
             Assert.Equal(new[] { "철검", hammer }, output.Fields.Select(field => field.SourceText));
         });
@@ -158,13 +157,13 @@ public sealed partial class PluginUiLifecycleTests
             var before = await File.ReadAllBytesAsync(document.Info.InputPath);
             var entriesBefore = await db.GetStringsAsync(10, 0, CancellationToken.None);
 
-            await fixture.Vm.ExportPluginCommand.ExecuteAsync(null);
+            await fixture.Vm.SaveFileCommand.ExecuteAsync(null);
 
             Assert.Contains(code, fixture.Vm.StatusMessage);
             Assert.Contains(detail, fixture.Vm.StatusMessage);
             Assert.False(fixture.Vm.IsPluginIoBusy);
             Assert.True(fixture.Vm.IsWorkspaceInteractive);
-            Assert.True(fixture.Vm.ExportPluginCommand.CanExecute(null));
+            Assert.True(fixture.Vm.SaveFileCommand.CanExecute(null));
             Assert.Equal(before, await File.ReadAllBytesAsync(document.Info.InputPath));
             Assert.Equal(entriesBefore, await db.GetStringsAsync(10, 0, CancellationToken.None));
             Assert.False(Directory.Exists(output));
@@ -185,7 +184,7 @@ public sealed partial class PluginUiLifecycleTests
             await File.WriteAllTextAsync(Path.Combine(output, "keep.txt"), "existing output");
             fixture.Ui.SavePath = output;
 
-            await fixture.Vm.ExportPluginCommand.ExecuteAsync(null);
+            await fixture.Vm.SaveFileCommand.ExecuteAsync(null);
 
             Assert.Equal("existing output", await File.ReadAllTextAsync(Path.Combine(output, "keep.txt")));
             Assert.True(File.Exists(Path.Combine(output + " (2)", "Test.esp")));
@@ -212,7 +211,7 @@ public sealed partial class PluginUiLifecycleTests
             await db.UpdateStringTranslationAsync(rows[0].Id, "공유 이름 번역", StringEntryStatus.Edited, null, CancellationToken.None);
             fixture.Ui.SavePath = Path.Combine(fixture.Root, "translated");
 
-            await fixture.Vm.ExportPluginCommand.ExecuteAsync(null);
+            await fixture.Vm.SaveFileCommand.ExecuteAsync(null);
 
             Assert.Contains("E453", fixture.Vm.StatusMessage);
             Assert.Contains("Strings StringID 42", fixture.Vm.StatusMessage);
@@ -221,7 +220,7 @@ public sealed partial class PluginUiLifecycleTests
             Assert.Contains("일치", fixture.Vm.StatusMessage);
             Assert.False(fixture.Vm.IsPluginIoBusy);
             Assert.True(fixture.Vm.IsWorkspaceInteractive);
-            Assert.True(fixture.Vm.ExportPluginCommand.CanExecute(null));
+            Assert.True(fixture.Vm.SaveFileCommand.CanExecute(null));
             Assert.False(Directory.Exists(fixture.Ui.SavePath));
             Assert.Equal("공유 이름 번역", (await db.GetStringsAsync(10, 0, CancellationToken.None))[0].DestText);
         });

@@ -54,7 +54,7 @@ public partial class MainViewModel
     }
 
     private const string KeysNotSavedMessage =
-        "API 키를 이번 실행에서만 씁니다. 설정 파일을 읽지 못한 채 시작했거나 저장하지 못해, 저장된 키를 덮어쓰지 않으려고 저장하지 않았습니다. 앱을 다시 시작한 뒤 저장하세요.";
+        "API 키를 이번 실행에서만 씁니다. 설정 파일을 읽지 못한 채 시작했거나 저장하지 못해, 저장된 키를 덮어쓰지 않으려고 저장하지 않았습니다. 앱을 다시 시작한 뒤 키를 다시 넣으세요.";
 
     private string GenerateDefaultSavedKeyName()
     {

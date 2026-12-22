@@ -11,6 +11,12 @@ public readonly record struct UserFacingError(string Code, string Message, bool 
 
 public static class UserFacingErrorClassifier
 {
+    /// <summary>Google refused the key: the window asks for another one, and a run goes on with the next saved key.</summary>
+    public const string InvalidApiKeyCode = "E201";
+
+    private const string InvalidApiKeyMessage =
+        "Google이 API 키를 받지 않았습니다(틀렸거나, 만료됐거나, 권한이 없음). 새 키를 넣거나 설정·도구 탭에서 다른 키를 고르세요.";
+
     public static UserFacingError ClassifyErrorMessage(string? errorMessage)
     {
         var msgChain = (errorMessage ?? "").Trim();
@@ -201,8 +207,8 @@ public static class UserFacingErrorClassifier
             ))
         {
             return new UserFacingError(
-                "E201",
-                "API 키가 유효하지 않거나 권한이 없습니다. 고급 설정에서 Gemini API 키를 확인하세요.",
+                InvalidApiKeyCode,
+                InvalidApiKeyMessage,
                 DetailsInApiLogs: true
             );
         }
@@ -314,8 +320,8 @@ public static class UserFacingErrorClassifier
         if (ContainsAny(msgChain, "API key is required", "API key"))
         {
             return new UserFacingError(
-                "E201",
-                "API 키가 유효하지 않거나 권한이 없습니다. 고급 설정에서 Gemini API 키를 확인하세요.",
+                InvalidApiKeyCode,
+                InvalidApiKeyMessage,
                 DetailsInApiLogs: true
             );
         }
@@ -356,8 +362,8 @@ public static class UserFacingErrorClassifier
         if (GeminiErrorKinds.IsInvalidApiKey(http))
         {
             return new UserFacingError(
-                "E201",
-                "API 키가 유효하지 않거나 권한이 없습니다. 고급 설정에서 Gemini API 키를 확인하세요.",
+                InvalidApiKeyCode,
+                InvalidApiKeyMessage,
                 DetailsInApiLogs: true
             );
         }

@@ -29,5 +29,16 @@ public partial class MainViewModel
 
         var suffix = error.DetailsInApiLogs ? " (API 기록 탭 참고)" : "";
         StatusMessage = $"{operation}({error.Code}): {error.Message}{suffix}";
+        var endsRun = operation is TranslationOperation or TranslationPreparationOperation;
+        // The context made at a run's start: the run goes on, with the next saved key if there is one, and asks itself
+        // when no key is taken. Asked for here, the panel stayed open over a run that had found a working key.
+        if (error.Code == UserFacingErrorClassifier.InvalidApiKeyCode && (endsRun || !IsTranslating))
+        {
+            AskForApiKeyInsteadOfRefused(translating: endsRun);
+        }
     }
+
+    // TranslationRunnerService names the run "번역" when it ends with an error.
+    private const string TranslationOperation = "번역";
+    private const string TranslationPreparationOperation = "번역 준비/실행";
 }

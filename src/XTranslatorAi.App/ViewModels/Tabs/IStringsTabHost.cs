@@ -9,6 +9,10 @@ public interface IStringsTabHost : INotifyPropertyChanged
 {
     bool IsProjectLoaded { get; }
     bool IsTranslating { get; }
+    bool HasApiKey { get; }
+    string ApiKeySummary { get; }
+    IAsyncRelayCommand OpenFileCommand { get; }
+    IRelayCommand EnterApiKeyCommand { get; }
     string EntryFilterText { get; set; }
     ObservableRangeCollection<string> EntryStatusFilterValues { get; }
     string EntryFilterStatus { get; set; }

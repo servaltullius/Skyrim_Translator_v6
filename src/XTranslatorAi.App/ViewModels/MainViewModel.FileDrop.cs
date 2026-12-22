@@ -6,7 +6,7 @@ using System.Threading.Tasks;
 namespace XTranslatorAi.App.ViewModels;
 
 /// <summary>
-/// Files dropped on the window open the way the toolbar buttons do: a plugin (.esp/.esm/.esl) as a plugin project
+/// Files dropped on the window open the way "파일 열기" does: a plugin (.esp/.esm/.esl) as a plugin project
 /// and an xTranslator XML as an XML project. A plugin dropped on the previous-translation row of the project context
 /// tab is linked as the earlier translation instead.
 /// </summary>
@@ -23,7 +23,7 @@ public partial class MainViewModel
     public bool CanOpenDroppedFile(string? path)
         => (IsPluginFile(path) || IsXmlFile(path)) && File.Exists(path) && CanOpenProject();
 
-    // A dropped file opens outside OpenXmlCommand/OpenPluginCommand, whose ExecutionTask closing waits for. Without
+    // A dropped file opens outside OpenFileCommand, whose ExecutionTask closing waits for. Without
     // this, closing the window during a dropped open disposed the project while the open was still running.
     private Task _droppedFileOpen = Task.CompletedTask;
 
@@ -34,7 +34,7 @@ public partial class MainViewModel
             return Task.CompletedTask;
         }
 
-        var opening = IsPluginFile(path) ? OpenPluginPathAsync(path) : OpenXmlPathAsync(path);
+        var opening = OpenPathAsync(path);
         _droppedFileOpen = opening;
         return opening;
     }

@@ -25,13 +25,13 @@ public sealed partial class PluginUiLifecycleTests
             await File.WriteAllBytesAsync(pathA, PluginProjectIntegrationTests.CreateMinimalPlugin("Line One"));
 
             fixture.Ui.OpenPath = pathA;
-            await fixture.Vm.OpenPluginCommand.ExecuteAsync(null);
+            await fixture.Vm.OpenFileCommand.ExecuteAsync(null);
             var dbA = fixture.State.Db!.DbPath;
             await fixture.Vm.CommitDestEditAsync(Assert.Single(fixture.Vm.Entries), "A에서 번역");
 
             File.Move(pathA, pathB);
             fixture.Ui.OpenPath = pathB;
-            await fixture.Vm.OpenPluginCommand.ExecuteAsync(null);
+            await fixture.Vm.OpenFileCommand.ExecuteAsync(null);
             var dbB = fixture.State.Db!.DbPath;
 
             Assert.NotEqual(dbA, dbB);
@@ -45,7 +45,7 @@ public sealed partial class PluginUiLifecycleTests
 
             File.Move(pathB, pathA);
             fixture.Ui.OpenPath = pathA;
-            await fixture.Vm.OpenPluginCommand.ExecuteAsync(null);
+            await fixture.Vm.OpenFileCommand.ExecuteAsync(null);
 
             Assert.Equal(dbA, fixture.State.Db!.DbPath);
             Assert.Equal("B에서 고침", Assert.Single(fixture.Vm.Entries).DestText);

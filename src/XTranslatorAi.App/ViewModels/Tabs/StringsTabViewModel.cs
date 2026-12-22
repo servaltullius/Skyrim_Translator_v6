@@ -33,6 +33,12 @@ public sealed class StringsTabViewModel : ObservableObject, IDisposable
     // The editor is read-only during a run: a row the run finishes would replace the typed text.
     public bool IsTranslating => _host.IsTranslating;
 
+    // The first steps shown until a file is open.
+    public bool HasApiKey => _host.HasApiKey;
+    public string ApiKeySummary => _host.ApiKeySummary;
+    public IAsyncRelayCommand OpenFileCommand => _host.OpenFileCommand;
+    public IRelayCommand EnterApiKeyCommand => _host.EnterApiKeyCommand;
+
     public string EntryFilterText
     {
         get => _host.EntryFilterText;

@@ -26,14 +26,14 @@ public sealed partial class PluginUiLifecycleTests
             var plugin = Path.Combine(fixture.Root, "Held.esp");
             await File.WriteAllBytesAsync(plugin, PluginProjectIntegrationTests.CreateMinimalPlugin("Line One"));
             fixture.Ui.OpenPath = plugin;
-            await fixture.Vm.OpenPluginCommand.ExecuteAsync(null);
+            await fixture.Vm.OpenFileCommand.ExecuteAsync(null);
 
             var initialDb = fixture.State.Db!;
             var id = Assert.Single(fixture.Vm.Entries).Id;
             await initialDb.HoldStringsAsync(new[] { (id, "성적 표현으로 보류") }, CancellationToken.None);
 
             // Reopen the plugin to load persisted agent_hold notes into the GUI view models.
-            await fixture.Vm.OpenPluginCommand.ExecuteAsync(null);
+            await fixture.Vm.OpenFileCommand.ExecuteAsync(null);
             var row = Assert.Single(fixture.Vm.Entries);
 
             Assert.True(row.IsAgentHeld);
@@ -64,13 +64,13 @@ public sealed partial class PluginUiLifecycleTests
             await File.WriteAllTextAsync(xmlPath, XmlProjectReopenTests.Document("HeldXml.esp",
                 XmlProjectReopenTests.Row("1", "Line One", "") + XmlProjectReopenTests.Row("2", "Line Two", "")), new System.Text.UTF8Encoding(true));
             fixture.Ui.OpenPath = xmlPath;
-            await fixture.Vm.OpenXmlCommand.ExecuteAsync(null);
+            await fixture.Vm.OpenFileCommand.ExecuteAsync(null);
             var rows = fixture.Vm.Entries.ToList();
             // A hold given no reason is saved as the mark itself (AgentSession.HoldAsync): the GUI showed "에이전트 보류: 보류".
             await fixture.State.Db!.HoldStringsAsync(new[] { (rows[0].Id, "표현 확인 필요"), (rows[1].Id, AgentSession.HeldMark) }, CancellationToken.None);
 
             // Reopen the same XML to exercise LoadEntriesAsync loading agent_hold notes.
-            await fixture.Vm.OpenXmlCommand.ExecuteAsync(null);
+            await fixture.Vm.OpenFileCommand.ExecuteAsync(null);
             var first = fixture.Vm.Entries[0];
             var second = fixture.Vm.Entries[1];
 

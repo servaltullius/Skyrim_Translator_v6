@@ -18,24 +18,11 @@ public partial class MainViewModel
     public string CurrentXmlFileName
         => _projectState.CurrentXmlFileName;
 
-    // Opening a file replaces the project, which stops a running translation. XML 열기/ESP 열기 and window drops
+    // Opening a file replaces the project, which stops a running translation. The open buttons and window drops
     // stayed available during a run and stopped it without asking; a plugin dropped on "이전 번역 참고" (which
     // refuses to link while translating) even fell through to the window and was opened as the project.
     // Opening now waits until the run is stopped or finished.
     private bool CanOpenProject() => IsWorkspaceInteractive && !IsTranslating;
-
-    [RelayCommand(CanExecute = nameof(CanOpenProject))]
-    private async Task OpenXmlAsync()
-    {
-        if (!CanOpenProject()) return;
-        var xmlPath = PromptOpenXmlPath();
-        if (xmlPath == null)
-        {
-            return;
-        }
-
-        await OpenXmlPathAsync(xmlPath);
-    }
 
     /// <summary>Opens <paramref name="xmlPath"/> as an xTranslator XML project, from the open dialog or a dropped file.</summary>
     private async Task OpenXmlPathAsync(string xmlPath)
@@ -99,17 +86,10 @@ public partial class MainViewModel
         }
     }
 
-    private string? PromptOpenXmlPath()
-        => _uiInteractionService.ShowOpenFileDialog(
-            new OpenFileDialogRequest(
-                Filter: "xTranslator XML (*.xml)|*.xml|All files (*.*)|*.*",
-                Title: "xTranslator XML 열기"
-            )
-        );
-
     private void ResetProjectState()
     {
         ClearPendingRowUpdates();
+        ApiKeyEntry.ForgetNextStep();
         IsProjectLoaded = false;
         _projectState.Clear();
         OnPropertyChanged(nameof(CurrentXmlFileName));
@@ -190,7 +170,6 @@ public partial class MainViewModel
         return result.RetainedTranslationCount;
     }
 
-    [RelayCommand(CanExecute = nameof(CanExport))]
     private async Task ExportXmlAsync()
     {
         var db = _projectState.Db;
@@ -217,7 +196,7 @@ public partial class MainViewModel
         var exportPath = _uiInteractionService.ShowSaveFileDialog(
             new SaveFileDialogRequest(
                 Filter: "xTranslator XML (*.xml)|*.xml|All files (*.*)|*.*",
-                Title: "번역한 XML 내보내기",
+                Title: "번역한 XML 저장",
                 FileName: Path.GetFileNameWithoutExtension(xmlInfo.AddonName) + ".translated.xml"
             )
         );
@@ -228,13 +207,13 @@ public partial class MainViewModel
 
         try
         {
-            StatusMessage = "XML을 내보내는 중...";
+            StatusMessage = "XML을 저장하는 중...";
             await _projectWorkspaceService.ExportXmlAsync(db, xmlInfo, exportPath, CancellationToken.None);
-            StatusMessage = $"내보냈습니다: {exportPath}";
+            StatusMessage = $"저장했습니다: {exportPath}";
         }
         catch (Exception ex)
         {
-            SetUserFacingError("XML 내보내기", ex);
+            SetUserFacingError("XML 저장", ex);
         }
     }
 
@@ -311,7 +290,7 @@ public partial class MainViewModel
         return false;
     }
 
-    private bool CanExport() => IsProjectLoaded && !IsTranslating && IsWorkspaceInteractive && _projectState.XmlInfo != null;
+    private bool CanExportXml() => IsProjectLoaded && !IsTranslating && IsWorkspaceInteractive && _projectState.XmlInfo != null;
 
     [RelayCommand(CanExecute = nameof(CanSaveSelectedDest))]
     private async Task SaveSelectedDestAsync()
@@ -380,7 +359,7 @@ public partial class MainViewModel
             var answer = _uiInteractionService.ShowMessage(
                 $"#{entry.OrderIndex} 행의 번역문을 비웠습니다.{Environment.NewLine}{Environment.NewLine}"
                 + (_projectState.PluginDocument != null
-                    ? $"예: 빈 채로 저장합니다(직접 수정). ESP에는 빈 번역을 저장할 수 없어, 'ESP 저장' 전에 번역을 넣거나 '선택 행 다시 번역'으로 대기로 돌려야 합니다.{Environment.NewLine}"
+                    ? $"예: 빈 채로 저장합니다(직접 수정). ESP에는 빈 번역을 저장할 수 없어, '파일 저장' 전에 번역을 넣거나 '선택 행 다시 번역'으로 대기로 돌려야 합니다.{Environment.NewLine}"
                     : $"예: 빈 채로 저장합니다(직접 수정). XML에도 빈 글로 저장됩니다.{Environment.NewLine}")
                 + $"아니요: 대기로 돌립니다. 다음 '번역 시작' 때 번역합니다.{Environment.NewLine}"
                 + "취소: 지금은 저장하지 않습니다. 비운 번역문은 저장 전 상태로 남아, 내보내기·닫기 전에 다시 묻습니다.",

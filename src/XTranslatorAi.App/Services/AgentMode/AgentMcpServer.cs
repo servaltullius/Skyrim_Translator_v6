@@ -297,11 +297,19 @@ internal static class AgentMcpServer
         Console.SetOut(Console.Error);
         using var stdin = new StreamReader(Console.OpenStandardInput(), new UTF8Encoding(false));
         Console.Error.WriteLine("tullius MCP 서버 시작: " + server.Work);
-        return await ServeAsync(server, stdin, stdout);
+        // Beside the serving: an app waits only so long for a server's first answer, and a slow disk takes a while to copy.
+        var freeing = Task.Run(() => Environment.ProcessPath is { } path
+            ? ReplaceableExe.Free(path, Path.Combine(kit, "work"), Console.Error.WriteLine)
+            : null);
+        var code = await ServeAsync(server, stdin, stdout, () => freeing.IsCompletedSuccessfully && freeing.Result?.WasReplaced == true);
+        // An app closed at once must not end the server while it copies.
+        await freeing;
+        return code;
     }
 
     /// <summary>Answers each JSON-RPC message read, one per line, until the input ends.</summary>
-    internal static async Task<int> ServeAsync(AgentCommand server, TextReader input, TextWriter output)
+    /// <param name="updated">Whether the translator was updated since this server started; its tools then only say so.</param>
+    internal static async Task<int> ServeAsync(AgentCommand server, TextReader input, TextWriter output, Func<bool>? updated = null)
     {
         while (await input.ReadLineAsync() is { } line)
         {
@@ -336,7 +344,7 @@ internal static class AgentMcpServer
                     "initialize" => Result(id, Initialize(request["params"] as JsonObject)),
                     "ping" => Result(id, new JsonObject()),
                     "tools/list" => Result(id, new JsonObject { ["tools"] = new JsonArray(Tools.Select(Describe).ToArray<JsonNode?>()) }),
-                    "tools/call" => Result(id, await CallOrReportAsync(server, request["params"] as JsonObject)),
+                    "tools/call" => Result(id, updated?.Invoke() == true ? Content(UpdatedNotice, isError: true) : await CallOrReportAsync(server, request["params"] as JsonObject)),
                     // An app whose shell cannot read the guides (Codex's sandbox failed so in the trial) looks for them here.
                     "resources/list" => Result(id, new JsonObject { ["resources"] = new JsonArray(Guides.Where(g => File.Exists(GuidePath(g.File)))
                         .Select(g => (JsonNode?)new JsonObject { ["uri"] = GuideUri(g.Name), ["name"] = g.File, ["title"] = g.Title, ["mimeType"] = "text/markdown" }).ToArray()) }),
@@ -355,6 +363,12 @@ internal static class AgentMcpServer
 
         return 0;
     }
+
+    // The earlier version must not write into projects the new one may have opened and converted.
+    internal const string UpdatedNotice =
+        "번역기가 새 판으로 바뀌어 이 연결의 도구를 멈췄습니다(지금 연결은 예전 판입니다). "
+        + "사용자에게 이 앱을 완전히 껐다가 다시 켜 달라고 하세요. 다시 켜면 새 판으로 연결됩니다. "
+        + "저장된 번역은 그대로 있으니, 다시 켠 뒤 같은 플러그인을 이어서 번역하면 됩니다.";
 
     // A tool's own failure (an unknown project, a bad lane) is a tool result the agent reads, not a protocol error.
     private static async Task<JsonObject> CallOrReportAsync(AgentCommand server, JsonObject? parameters)

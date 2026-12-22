@@ -51,17 +51,6 @@ public partial class MainViewModel
         return $" 전체 용어집·시리즈 TM DB를 열지 못했습니다{(error == null ? "" : $"({error})")}. 번역을 시작할 때 다시 시도합니다.";
     }
 
-    private bool TryValidateApiKey()
-    {
-        if (!string.IsNullOrWhiteSpace(ApiKey))
-        {
-            return true;
-        }
-
-        StatusMessage = "Gemini API 키를 먼저 설정하세요.";
-        return false;
-    }
-
     private async Task TryPreloadContextsAsync(CancellationToken cancellationToken)
     {
         if (EnableProjectContext && !string.IsNullOrWhiteSpace(ApiKey))

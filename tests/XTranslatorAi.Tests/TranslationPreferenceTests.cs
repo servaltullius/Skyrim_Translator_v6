@@ -182,10 +182,15 @@ public sealed class TranslationPreferenceTests
             using (ui)
             {
                 ui.ViewModel.BatchSize = 7;
-                ui.ViewModel.ApiKey = "key-c";
-                ui.ViewModel.SaveApiKeyCommand.Execute(null);
+                ui.ViewModel.EnterApiKeyCommand.Execute(null);
+                ui.ViewModel.ApiKeyEntry.Key = "key-c";
+                // No network here: the key cannot be checked, and is kept without.
+                ui.ViewModel.ApiKeyEntry.ConfirmCommand.Execute(null);
+                Assert.True(SpinWait.SpinUntil(() => ui.ViewModel.ApiKeyEntry.SaveUncheckedCommand.CanExecute(null), TimeSpan.FromSeconds(10)));
+                ui.ViewModel.ApiKeyEntry.SaveUncheckedCommand.Execute(null);
 
-                Assert.DoesNotContain("저장했습니다", ui.ViewModel.StatusMessage);
+                Assert.Equal("key-c", ui.ViewModel.ApiKey);
+                Assert.Contains("이번 실행에서만", ui.ViewModel.StatusMessage);
                 var stored = new AppSettingsStore(fixture.Path).Load();
                 Assert.Equal(30, stored.BatchSize);
                 Assert.Equal(new[] { "key-a", "key-b" }, stored.ApiKeys!.Select(k => k.ApiKey).ToArray());
@@ -347,7 +352,7 @@ public sealed class TranslationPreferenceTests
     private sealed class NoNetworkHandler : HttpMessageHandler
     {
         protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
-            => throw new InvalidOperationException("Network calls are forbidden in preference tests.");
+            => throw new InvalidOperationException("Preference tests make no network calls.");
     }
 
     private sealed class NoUi : IUiInteractionService
@@ -356,5 +361,6 @@ public sealed class TranslationPreferenceTests
         public string? ShowOpenFileDialog(OpenFileDialogRequest request) => null;
         public string? ShowSaveFileDialog(SaveFileDialogRequest request) => null;
         public bool TryOpenFolder(string path) => false;
+        public bool TryOpenWebPage(string url) => false;
     }
 }

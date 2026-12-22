@@ -503,7 +503,7 @@ public sealed class TranslationRunnerService
     // possibly a paid one, in use after a moment of Wi-Fi trouble.
     // E205 too: another saved key may belong to a project that still has prepaid credits.
     private static bool ShouldFailover(UserFacingError error)
-        => error.Code is "E201" or "E202" or "E203" or "E205";
+        => error.Code is UserFacingErrorClassifier.InvalidApiKeyCode or "E202" or "E203" or "E205";
 
     private static async Task<bool> TryFailoverToNextSavedKeyAsync(Request request, HashSet<string> triedApiKeys, Exception ex)
     {

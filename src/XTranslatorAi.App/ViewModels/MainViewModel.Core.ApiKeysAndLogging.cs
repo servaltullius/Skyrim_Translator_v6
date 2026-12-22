@@ -17,62 +17,12 @@ public partial class MainViewModel
     public string ApiCallLogTotalsToolTip => _apiCallLogService.TotalsToolTip;
 
     [RelayCommand]
-    private void SaveApiKey()
-    {
-        var key = ApiKey?.Trim() ?? "";
-        if (string.IsNullOrWhiteSpace(key))
-        {
-            StatusMessage = "API 키가 비어있습니다.";
-            return;
-        }
-
-        var existing = (SavedApiKeyViewModel?)null;
-        foreach (var k in SavedApiKeys)
-        {
-            if (string.Equals(k.ApiKey, key, System.StringComparison.Ordinal))
-            {
-                existing = k;
-                break;
-            }
-        }
-
-        if (existing == null)
-        {
-            var name = (SavedApiKeyName ?? "").Trim();
-            if (string.IsNullOrWhiteSpace(name))
-            {
-                name = GenerateDefaultSavedKeyName();
-            }
-
-            existing = new SavedApiKeyViewModel { Name = name, ApiKey = key };
-            SavedApiKeys.Add(existing);
-        }
-        else if (!string.IsNullOrWhiteSpace(SavedApiKeyName))
-        {
-            existing.Name = SavedApiKeyName.Trim();
-        }
-
-        SelectedSavedApiKey = existing;
-        var saved = PersistSavedApiKeys();
-        SavedApiKeyName = "";
-        StatusMessage = saved ? "API 키를 목록에 저장했습니다." : KeysNotSavedMessage;
-    }
-
-    [RelayCommand]
     private void ClearSavedApiKey()
     {
         var selected = SelectedSavedApiKey;
         if (selected == null && !string.IsNullOrWhiteSpace(ApiKey))
         {
-            var currentKey = ApiKey.Trim();
-            foreach (var k in SavedApiKeys)
-            {
-                if (string.Equals(k.ApiKey, currentKey, System.StringComparison.Ordinal))
-                {
-                    selected = k;
-                    break;
-                }
-            }
+            selected = FindSavedApiKey(ApiKey);
         }
 
         if (selected == null)
@@ -102,7 +52,7 @@ public partial class MainViewModel
         }
 
         StatusMessage = deletedCurrentKey
-            ? "저장된 API 키를 목록과 현재 키 칸에서 삭제했습니다."
+            ? "쓰던 API 키를 삭제했습니다. 다른 키를 고르거나 새 키를 넣으세요."
             : "저장된 API 키를 목록에서 삭제했습니다.";
     }
 
@@ -154,7 +104,7 @@ public partial class MainViewModel
                 continue;
             }
 
-            var mask = MaskApiKey(k.ApiKey);
+            var mask = GeminiClient.MaskApiKey(k.ApiKey);
             if (string.Equals(mask, apiKeyMask.Trim(), System.StringComparison.Ordinal))
             {
                 return k.DisplayLabel;
@@ -162,22 +112,6 @@ public partial class MainViewModel
         }
 
         return null;
-    }
-
-    private static string MaskApiKey(string apiKey)
-    {
-        if (string.IsNullOrWhiteSpace(apiKey))
-        {
-            return "…";
-        }
-
-        var trimmed = apiKey.Trim();
-        if (trimmed.Length <= 6)
-        {
-            return "…" + trimmed;
-        }
-
-        return "…" + trimmed.Substring(trimmed.Length - 6);
     }
 
     private void OnApiCallLog(ApiCallLogRow row)

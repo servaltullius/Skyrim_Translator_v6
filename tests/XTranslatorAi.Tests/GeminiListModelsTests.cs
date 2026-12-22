@@ -52,6 +52,41 @@ public sealed class GeminiListModelsTests
         Assert.Empty(handler.Urls);
     }
 
+    // Google names the key in some refusals; the text goes on into the API log and app.log.
+    [Theory]
+    [InlineData("made-up-key-for-this-test-0123456-pqrstu", "…pqrstu")]
+    [InlineData("my-pass-word", "…")] // something else pasted by mistake
+    public async Task ARefusalThatRepeatsTheKey_IsKeptWithoutIt(string key, string shown)
+    {
+        var log = new KeepingLogger();
+        using var http = new HttpClient(new RefusingHandler($"Permission denied: Consumer 'api_key:{key}' has been suspended."));
+
+        var error = await Assert.ThrowsAsync<GeminiHttpException>(() => new GeminiClient(http, log).ListModelsAsync(key, CancellationToken.None));
+
+        Assert.Contains($"api_key:{shown}'", error.Message);
+        var entry = Assert.Single(log.Entries);
+        Assert.Equal(shown, entry.ApiKeyMask);
+        Assert.DoesNotContain(key, error + entry.ErrorMessage);
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("abc123")]
+    [InlineData("fifteen-letters")]
+    public void ATextTooShortToBeAKey_IsNotShownAtAll(string? key) => Assert.Equal("…", GeminiClient.MaskApiKey(key));
+
+    private sealed class KeepingLogger : IGeminiCallLogger
+    {
+        public List<GeminiCallLogEntry> Entries { get; } = new();
+        public void Log(GeminiCallLogEntry entry) => Entries.Add(entry);
+    }
+
+    private sealed class RefusingHandler(string message) : HttpMessageHandler
+    {
+        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+            => Task.FromResult(new HttpResponseMessage(HttpStatusCode.Forbidden) { Content = new StringContent(message) });
+    }
+
     private sealed class PagesHandler(params string[] pages) : HttpMessageHandler
     {
         public List<string> Urls { get; } = new();

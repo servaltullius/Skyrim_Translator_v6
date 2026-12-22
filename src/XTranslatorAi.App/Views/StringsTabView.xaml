@@ -12,7 +12,7 @@
             <RowDefinition Height="Auto" />
             <RowDefinition Height="*" />
             <RowDefinition Height="Auto" />
-            <RowDefinition Height="*" />
+            <RowDefinition Height="*" MinHeight="140" />
         </Grid.RowDefinitions>
 
         <WrapPanel Grid.Row="0" Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,0,10">
@@ -116,9 +116,9 @@
 	                <DataGridTextColumn Header="상태" Binding="{Binding StatusText}" Width="105" />
 	                <DataGridTextColumn Header="EDID" Binding="{Binding Edid}" Width="140" />
 	                <DataGridTextColumn Header="REC" Binding="{Binding Rec}" Width="140" />
-	                <DataGridTextColumn Header="오류 / 보류" Binding="{Binding UserFacingErrorMessage}" Width="220" />
-	                <DataGridTextColumn Header="원문" Binding="{Binding SourcePreview}" Width="*" />
-	                <DataGridTextColumn Header="번역문" Binding="{Binding DestPreview}" Width="*" />
+	                <DataGridTextColumn Header="오류 / 보류" Binding="{Binding UserFacingErrorMessage}" Width="0.6*" MinWidth="90" />
+	                <DataGridTextColumn Header="원문" Binding="{Binding SourcePreview}" Width="*" MinWidth="120" />
+	                <DataGridTextColumn Header="번역문" Binding="{Binding DestPreview}" Width="*" MinWidth="120" />
 	            </DataGrid.Columns>
 	        </DataGrid>
 
@@ -198,14 +198,7 @@
             </GroupBox>
 
             <GroupBox Header="번역문" Grid.Column="1" Margin="6,0,0,0" Style="{StaticResource XT.GroupBoxCard}">
-                <DockPanel>
-                    <Button DockPanel.Dock="Top"
-                            Content="번역문 저장"
-                            Command="{Binding SaveSelectedDestCommand}"
-                            ToolTip="Ctrl+S: 저장 · Ctrl+Enter: 저장하고 다음 행 · F8 / Shift+F8: 다음·이전 대기·오류 행"
-                            Style="{StaticResource XT.ToolbarButton}"
-                            HorizontalAlignment="Left"
-                            Margin="0,0,0,8" />
+                <Grid>
                     <TabControl BorderThickness="0" Background="Transparent" ItemContainerStyle="{StaticResource XT.TabItem}">
                         <TabItem Header="편집">
                             <!-- EditableDestText marks typed text as unsaved; leaving the row saves it. -->
@@ -267,7 +260,15 @@
                             </Grid>
                         </TabItem>
                     </TabControl>
-                </DockPanel>
+                    <!-- Beside the tabs: a line of its own left no room to type in a low window. -->
+                    <Button Content="번역문 저장"
+                            Command="{Binding SaveSelectedDestCommand}"
+                            ToolTip="Ctrl+S: 저장 · Ctrl+Enter: 저장하고 다음 행 · F8 / Shift+F8: 다음·이전 대기·오류 행"
+                            Style="{StaticResource XT.ToolbarButton}"
+                            HorizontalAlignment="Right"
+                            VerticalAlignment="Top"
+                            Margin="0" />
+                </Grid>
             </GroupBox>
         </Grid>
 
@@ -283,14 +284,48 @@
                     </Style.Triggers>
                 </Style>
             </Border.Style>
-            <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" MaxWidth="560">
-                <TextBlock Text="번역할 파일을 열어 주세요" FontSize="20" FontWeight="SemiBold" HorizontalAlignment="Center" Margin="0,0,0,10" />
-                <TextBlock TextWrapping="Wrap" TextAlignment="Center" Foreground="{StaticResource XT.MutedTextBrush}" LineHeight="22">
-                    상단의 <Bold>XML 열기</Bold>로 xTranslator XML을, <Bold>ESP 열기</Bold>로 ESP·ESM·ESL 플러그인을 불러옵니다.
-                    <LineBreak />
-                    API 키와 배치 크기 같은 설정은 <Bold>고급 설정</Bold>에서 바꿀 수 있습니다.
-                </TextBlock>
-            </StackPanel>
+            <ScrollViewer VerticalScrollBarVisibility="Auto">
+                <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" MaxWidth="560" Margin="12">
+                    <TextBlock Text="번역할 파일을 열어 주세요" FontSize="20" FontWeight="SemiBold" Margin="0,0,0,16" />
+
+                    <TextBlock Text="1. 파일 열기" FontWeight="SemiBold" />
+                    <TextBlock TextWrapping="Wrap" Foreground="{StaticResource XT.MutedTextBrush}" Margin="0,2,0,6"
+                               Text="스카이림 플러그인(ESP·ESM·ESL)이나 xTranslator XML을 엽니다. 파일을 이 창에 끌어다 놓아도 됩니다. 원본 파일은 바꾸지 않습니다." />
+                    <Button Content="파일 열기" Command="{Binding OpenFileCommand}" Style="{StaticResource XT.PrimaryButton}" HorizontalAlignment="Left" Margin="0,0,0,16" />
+
+                    <TextBlock Text="2. Gemini API 키 넣기" FontWeight="SemiBold" />
+                    <TextBlock TextWrapping="Wrap" Foreground="{StaticResource XT.MutedTextBrush}" Margin="0,2,0,6">
+                        <TextBlock.Style>
+                            <Style TargetType="{x:Type TextBlock}">
+                                <Setter Property="Text" Value="번역은 Google의 Gemini가 합니다. 처음 한 번 키를 넣으면 이 PC에 저장해 두고 씁니다." />
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding HasApiKey}" Value="True">
+                                        <Setter Property="Text" Value="{Binding ApiKeySummary}" />
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </TextBlock.Style>
+                    </TextBlock>
+                    <Button Content="API 키 넣기" Command="{Binding EnterApiKeyCommand}" HorizontalAlignment="Left" Margin="0,0,0,16">
+                        <Button.Style>
+                            <Style TargetType="{x:Type Button}" BasedOn="{StaticResource XT.ToolbarButton}">
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding HasApiKey}" Value="True">
+                                        <Setter Property="Visibility" Value="Collapsed" />
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </Button.Style>
+                    </Button>
+
+                    <TextBlock Text="3. 번역 시작을 누르고, 끝나면 파일 저장" FontWeight="SemiBold" />
+                    <TextBlock TextWrapping="Wrap" Foreground="{StaticResource XT.MutedTextBrush}" Margin="0,2,0,0"
+                               Text="번역한 줄은 바로 저장되어, 껐다 켜도 같은 파일을 열면 이어서 할 수 있습니다." />
+
+                    <TextBlock TextWrapping="Wrap" Foreground="{StaticResource XT.MutedTextBrush}" Margin="0,18,0,0"
+                               Text="Claude·ChatGPT Codex·안티그라비티를 구독하고 있다면 API 키 없이 에이전트 모드로 번역할 수 있습니다. 번역기 폴더의 agent-kit\사용법.txt를 보세요." />
+                </StackPanel>
+            </ScrollViewer>
         </Border>
     </Grid>
 </UserControl>

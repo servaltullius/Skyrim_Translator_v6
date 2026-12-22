@@ -114,7 +114,7 @@ public sealed partial class PluginUiLifecycleTests
                 command.Parameters.AddWithValue("$done", (int)StringEntryStatus.Done);
                 await command.ExecuteNonQueryAsync();
             }
-            await fixture.Vm.ExportPluginCommand.ExecuteAsync(null);
+            await fixture.Vm.SaveFileCommand.ExecuteAsync(null);
             Assert.NotEqual(uiThread, probeThread);
             Assert.True(uiRanDuringQuery, "The STA cancellation callback was blocked by a synchronous SQLite query.");
             Assert.True(workspaceWasLocked);
@@ -148,7 +148,7 @@ public sealed partial class PluginUiLifecycleTests
                 }
             };
             fixture.Ui.OpenPath = fixture.State.PluginDocument!.Info.InputPath;
-            await fixture.Vm.OpenPluginCommand.ExecuteAsync(null);
+            await fixture.Vm.OpenFileCommand.ExecuteAsync(null);
             Assert.True(cancellationRequested);
             Assert.NotEmpty(eventThreads);
             Assert.All(eventThreads, thread => Assert.Equal(uiThread, thread));

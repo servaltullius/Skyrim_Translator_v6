@@ -46,7 +46,7 @@ public sealed partial class PluginUiLifecycleTests
             await global!.BulkUpsertTranslationMemoryAsync("english", "korean",
                 new List<(string, string)> { ("Elven Mace", "엘ven 철퇴"), ("Iron Dagger", "철제 단검") }, CancellationToken.None);
             fixture.Ui.OpenPath = fixture.State.PluginDocument!.Info.InputPath;
-            await fixture.Vm.OpenPluginCommand.ExecuteAsync(null);
+            await fixture.Vm.OpenFileCommand.ExecuteAsync(null);
             Assert.Equal("The One의 검", fixture.Vm.Entries[0].PreviousTranslation);
             Assert.True(fixture.Vm.Entries[3].IsSourceFix);
 

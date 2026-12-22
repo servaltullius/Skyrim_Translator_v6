@@ -19,15 +19,13 @@ public partial class MainViewModel
     private void NotifyWorkspaceAvailability()
     {
         OnPropertyChanged(nameof(IsWorkspaceInteractive));
-        OpenXmlCommand.NotifyCanExecuteChanged();
-        OpenPluginCommand.NotifyCanExecuteChanged();
+        OpenFileCommand.NotifyCanExecuteChanged();
         StartTranslationCommand.NotifyCanExecuteChanged();
         EstimateCostCommand.NotifyCanExecuteChanged();
         GenerateProjectContextCommand.NotifyCanExecuteChanged();
         SaveProjectContextCommand.NotifyCanExecuteChanged();
         ClearProjectContextCommand.NotifyCanExecuteChanged();
-        ExportXmlCommand.NotifyCanExecuteChanged();
-        ExportPluginCommand.NotifyCanExecuteChanged();
+        SaveFileCommand.NotifyCanExecuteChanged();
         RetranslateSelectedCommand.NotifyCanExecuteChanged();
         RetranslateVisibleCommand.NotifyCanExecuteChanged();
         ToggleSourceFixCommand.NotifyCanExecuteChanged();
@@ -74,8 +72,7 @@ public partial class MainViewModel
         // Discover generated async commands so newly added commands receive the same boundary.
         var tasks = GetType().GetProperties(BindingFlags.Instance | BindingFlags.Public)
             .Where(property => typeof(IAsyncRelayCommand).IsAssignableFrom(property.PropertyType)
-                               && property.Name != nameof(OpenXmlCommand)
-                               && property.Name != nameof(OpenPluginCommand))
+                               && property.Name != nameof(OpenFileCommand))
             .Select(property => (IAsyncRelayCommand?)property.GetValue(this))
             .Select(command => command?.ExecutionTask)
             .Where(task => task != null && !task.IsCompleted)
@@ -122,10 +119,11 @@ public partial class MainViewModel
         }
 
         _projectLoadCancellation?.Cancel();
+        ApiKeyEntry.Close();
         try
         {
             await StopAllProjectOperationsAsync();
-            foreach (var opening in new[] { OpenXmlCommand.ExecutionTask, OpenPluginCommand.ExecutionTask, _droppedFileOpen })
+            foreach (var opening in new[] { OpenFileCommand.ExecutionTask, _droppedFileOpen })
             {
                 if (opening is { IsCompleted: false })
                 {

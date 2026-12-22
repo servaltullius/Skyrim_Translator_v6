@@ -345,5 +345,6 @@ public class TranslationUiLifecycleTests
         public string? ShowOpenFileDialog(OpenFileDialogRequest request) => null;
         public string? ShowSaveFileDialog(SaveFileDialogRequest request) => null;
         public bool TryOpenFolder(string path) => false;
+        public bool TryOpenWebPage(string url) => false;
     }
 }

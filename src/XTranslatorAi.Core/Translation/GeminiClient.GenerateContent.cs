@@ -47,7 +47,7 @@ public sealed partial class GeminiClient
             statusCode = (int)response.StatusCode;
             var body = await response.Content.ReadAsStringAsync(cancellationToken);
             if (!response.IsSuccessStatusCode)
-                throw CreateHttpException("GenerateContent", response, body);
+                throw CreateHttpException("GenerateContent", response, body, apiKey);
 
             // Retain usage before validating the translation. Rejected/truncated output
             // can still consume billed tokens; it must be logged once, as a failure.

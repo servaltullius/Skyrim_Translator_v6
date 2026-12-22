@@ -210,6 +210,28 @@ public sealed class AgentModeTests : IAsyncLifetime
         Assert.Empty(Directory.GetFiles(Path.Combine(_root, "work", ".mcp")));
     }
 
+    // An update put in while a subscription app kept the server running: the earlier version must not go on writing.
+    [Fact]
+    public async Task McpServer_StopsItsTools_OnceTheTranslatorWasUpdated()
+    {
+        var projects = Path.Combine(_root, "projects");
+        var server = AgentCommand.Parse(new List<string> { "--work", Path.Combine(_root, "work"), "--projects", projects, "--global", Path.Combine(_root, "global-updated") });
+        var lines = string.Join("\n",
+            JsonSerializer.Serialize(new { jsonrpc = "2.0", id = 1, method = "tools/list" }),
+            JsonSerializer.Serialize(new { jsonrpc = "2.0", id = 2, method = "tools/call", @params = new { name = "status", arguments = new { project = "Thalmor" } } }),
+            JsonSerializer.Serialize(new { jsonrpc = "2.0", id = 3, method = "tools/call", @params = new { name = "status", arguments = new { project = "Thalmor" } } }));
+        var output = new StringWriter();
+        var calls = 0;
+
+        Assert.Equal(0, await AgentMcpServer.ServeAsync(server, new StringReader(lines), output, () => calls++ > 0));
+
+        var replies = output.ToString().Split('\n', StringSplitOptions.RemoveEmptyEntries).Select(r => JsonDocument.Parse(r).RootElement.GetProperty("result")).ToList();
+        Assert.NotEmpty(replies[0].GetProperty("tools").EnumerateArray());
+        Assert.False(replies[1].GetProperty("isError").GetBoolean(), replies[1].ToString());
+        Assert.True(replies[2].GetProperty("isError").GetBoolean());
+        Assert.Equal(AgentMcpServer.UpdatedNotice, replies[2].GetProperty("content")[0].GetProperty("text").GetString());
+    }
+
     // A style kept for an NPC whose master left is named "@Dawnguard.esm|01001234". Through MCP the name went through
     // the "@file" arguments and failed as a missing file, so the guide's way to clear it could not work.
     [Fact]

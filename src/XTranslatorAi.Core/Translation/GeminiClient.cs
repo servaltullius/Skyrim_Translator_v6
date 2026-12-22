@@ -55,20 +55,25 @@ public sealed partial class GeminiClient : IGeminiClient
         }
     }
 
-    private static string MaskApiKey(string apiKey)
+    /// <summary>A key as it may be shown and logged: its last characters, and nothing of a text too short to be a key.</summary>
+    public static string MaskApiKey(string? apiKey)
     {
-        if (string.IsNullOrWhiteSpace(apiKey))
-        {
-            return "…";
-        }
+        var trimmed = (apiKey ?? "").Trim();
+        return trimmed.Length < ShortestKey ? HiddenKey : HiddenKey + trimmed[^6..];
+    }
 
-        var trimmed = apiKey.Trim();
-        if (trimmed.Length <= 6)
-        {
-            return "…" + trimmed;
-        }
+    private const string HiddenKey = "…";
 
-        return "…" + trimmed.Substring(trimmed.Length - 6);
+    // Google's keys have 39 characters or more.
+    private const int ShortestKey = 16;
+
+    // Google names the key in some refusals ("Consumer 'api_key:AIza…' has been suspended."), and the answer goes on
+    // into the exception, the API log and app.log.
+    private static string WithoutKey(string body, string apiKey)
+    {
+        var key = apiKey.Trim();
+        // Shorter still, it would be a piece of the message's own words.
+        return key.Length < 8 ? body : body.Replace(key, MaskApiKey(key), StringComparison.Ordinal);
     }
 
     private static void RequireModelName(string modelName)
@@ -138,8 +143,9 @@ public sealed partial class GeminiClient : IGeminiClient
         options: RegexOptions.IgnoreCase | RegexOptions.CultureInvariant
     );
 
-    private static GeminiHttpException CreateHttpException(string operation, HttpResponseMessage resp, string body)
+    private static GeminiHttpException CreateHttpException(string operation, HttpResponseMessage resp, string body, string apiKey)
     {
+        body = WithoutKey(body, apiKey);
         return new GeminiHttpException(
             operation: operation,
             statusCode: (int)resp.StatusCode,

@@ -171,7 +171,7 @@ public sealed partial class PluginUiLifecycleTests
             Directory.CreateDirectory(Path.GetDirectoryName(oldEnglish)!);
             await File.WriteAllBytesAsync(current, PluginProjectIntegrationTests.CreateMinimalPlugin("Dragon’s Bane"));
             fixture.Ui.OpenPath = current;
-            await fixture.Vm.OpenPluginCommand.ExecuteAsync(null).WaitAsync(TimeSpan.FromSeconds(10));
+            await fixture.Vm.OpenFileCommand.ExecuteAsync(null).WaitAsync(TimeSpan.FromSeconds(10));
             Assert.Equal("Dragon’s Bane", Assert.Single(fixture.Vm.Entries).SourceText);
             await File.WriteAllBytesAsync(oldRelease, PluginProjectIntegrationTests.CreateMinimalPlugin("용의 재앙"));
             await File.WriteAllBytesAsync(oldEnglish, PluginProjectIntegrationTests.CreateMinimalPlugin("Dragon’s Bane"));
