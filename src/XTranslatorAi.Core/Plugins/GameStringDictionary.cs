@@ -353,10 +353,11 @@ public sealed class GameStringDictionary
     /// <summary>
     /// English (as TranslationMemoryKey.NormalizeSource has it) that the patch translates for one record only, not for every
     /// field with the same text. Game 1.6 renamed some 1.5.97 strings "Creation Club Cell" for its hidden Creation Club cells;
-    /// Helgi's coffin is named "Saw Mill" by a slip of the original game, which a real sawmill in a mod is not; and the
-    /// Icerunner wreck's "Wheel" is a ship's wheel (타륜), which a cart's or a mill's is not.
+    /// Helgi's coffin is named "Saw Mill" by a slip of the original game, which a real sawmill in a mod is not; the
+    /// Icerunner wreck's "Wheel" is a ship's wheel (타륜), which a cart's or a mill's is not; and "Reload" is the death
+    /// screen's choice (다시 불러오기), which a crossbow's (재장전) is not.
     /// </summary>
-    private static readonly HashSet<string> RecordOnlyTexts = new(StringComparer.Ordinal) { "creation club cell", "saw mill", "wheel" };
+    private static readonly HashSet<string> RecordOnlyTexts = new(StringComparer.Ordinal) { "creation club cell", "saw mill", "wheel", "reload" };
 
     /// <summary>Plugins in load order: a later plugin's text for a record (Update, DLC) replaces the earlier one.</summary>
     public static GameStringDictionary Build(IEnumerable<GameStringPlugin> plugins)
@@ -403,8 +404,8 @@ public sealed class GameStringDictionary
                 byField[identity] = (key, korean, plugin.FileName);
                 english.Add((identity, field.Rec, field.SourceText));
                 // The patch translates "Creation Club Cell" for what the 1.5.97 game shows (a Dragonborn effect still
-                // points at one), and "Saw Mill" and "Wheel" for the one record each names: the record keeps its
-                // Korean, but the text translates no other record's (RecordOnlyTexts).
+                // points at one), and "Saw Mill", "Wheel" and "Reload" for the one record each names: the record keeps
+                // its Korean, but the text translates no other record's (RecordOnlyTexts).
                 if (kind == PluginStringTableKind.IlStrings || IsDialogue(field.Rec) || RecordOnlyTexts.Contains(normalized))
                 {
                     continue;

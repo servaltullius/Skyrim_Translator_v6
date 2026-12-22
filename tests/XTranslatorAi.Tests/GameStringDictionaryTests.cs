@@ -158,21 +158,24 @@ public sealed class GameStringDictionaryTests
 
     /// <summary>
     /// Helgi's coffin is named "Saw Mill" by a slip of the original game, and the Icerunner wreck's "Wheel" is a ship's wheel;
-    /// the patch names each for that record (헬기의 관, 타륜). A mod's sawmill or cart wheel with the same English is
-    /// not filled with them, while an ordinary name such as Bed Roll Ground still fills every field with its text.
+    /// the patch names each for that record (헬기의 관, 타륜); "Reload" is the death screen's (다시 불러오기). A mod's sawmill,
+    /// cart wheel or crossbow with the same English is not filled with them, while an ordinary name such as Bed Roll Ground
+    /// still fills every field with its text.
     /// </summary>
     [Fact]
-    public void SawMillAndWheel_AreMatchedByTheirRecordOnly()
+    public void SawMillWheelAndReload_AreMatchedByTheirRecordOnly()
     {
         var skyrim = new GameStringPlugin("Skyrim.esm", Array.Empty<string>(), new[]
         {
             Field("ACTI/000A734E/0/FULL/0", "Saw Mill", PluginStringTableKind.Strings, 0x2E0C),
             Field("ACTI/00050E75/0/FULL/0", "Wheel", PluginStringTableKind.Strings, 0xFDF3),
+            Field("GMST/000D4489/0/DATA/0", "Reload", PluginStringTableKind.Strings, 0x1),
             Field("FURN/000B8371/0/FULL/0", "Bed Roll Ground", PluginStringTableKind.Strings, 0xCAB6),
         }, new Dictionary<(PluginStringTableKind, uint), string>
         {
             [(PluginStringTableKind.Strings, 0x2E0C)] = "헬기의 관",
             [(PluginStringTableKind.Strings, 0xFDF3)] = "타륜",
+            [(PluginStringTableKind.Strings, 0x1)] = "다시 불러오기",
             [(PluginStringTableKind.Strings, 0xCAB6)] = "침낭",
         });
 
@@ -180,9 +183,27 @@ public sealed class GameStringDictionaryTests
 
         Assert.Null(game.Find(null, "ACTI:FULL", "Saw Mill"));
         Assert.Null(game.Find(null, "MISC:FULL", "Wheel"));
+        Assert.Null(game.Find(null, "ACTI:FULL", "Reload"));
         Assert.Equal(("헬기의 관", true), game.FindRecord(GameStringDictionary.FieldIdentity("ACTI/000A734E/0/FULL/0", Array.Empty<string>(), "Skyrim.esm"), "Saw Mill"));
         Assert.Equal(("타륜", true), game.FindRecord(GameStringDictionary.FieldIdentity("ACTI/00050E75/0/FULL/0", Array.Empty<string>(), "Skyrim.esm"), "Wheel"));
         Assert.NotNull(game.Find(null, "FURN:FULL", "Bed Roll Ground"));
+    }
+
+    /// <summary>
+    /// "Reload" is a choice of the death screen (다시 불러오기) in the game's settings, and a crossbow's reload (재장전) in a mod:
+    /// the dictionary shipped with the app gives the setting its Korean and leaves the mod's to the model.
+    /// </summary>
+    [Theory]
+    [InlineData("Reload")]
+    [InlineData(" reload ")]
+    public void BundledDictionary_TranslatesReloadForItsSettingOnly(string english)
+    {
+        using var stream = XTranslatorAi.App.Services.EmbeddedAssets.OpenBundledGameStrings()!;
+        var game = GameStringDictionary.Load(stream);
+
+        Assert.Null(game.Find(null, "ACTI:FULL", english));
+        Assert.Null(game.Find(null, "SPEL:FULL", english));
+        Assert.Equal("다시 불러오기", game.Find("GMST/skyrim.esm:0D4489/0/DATA/0", "GMST:DATA", english)?.Text);
     }
 
     [Fact]
